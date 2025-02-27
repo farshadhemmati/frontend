@@ -1,0 +1,44 @@
+<!-- hola mundo
+<app-chart /> -->
+
+<app-input-file
+  accept=".csv"
+  [isLoading]="isLoading()"
+  [(ngModel)]="selectedFiles" />
+
+<div class="mat-elevation-z8">
+  @if (tableData$() | async; as tableData) {
+    <table
+      mat-table
+      [dataSource]="tableData.dataSource">
+      <!-- Dynamic columns -->
+      @for (column of tableData.headers; track $index) {
+        <ng-container matColumnDef="{{ column }}">
+          <th
+            mat-header-cell
+            *matHeaderCellDef>
+            {{ column }}
+          </th>
+          <td
+            mat-cell
+            *matCellDef="let element">
+            {{ element[column] }}
+          </td>
+        </ng-container>
+      }
+
+      <tr
+        mat-header-row
+        *matHeaderRowDef="tableData.headers"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: tableData.headers"></tr>
+    </table>
+  } @else {
+    No hay datos disponibles por el momento
+  }
+
+  <mat-paginator
+    [pageSizeOptions]="[20, 50, 100]"
+    showFirstLastButtons />
+</div>

@@ -1,0 +1,57 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>
+      {{ !isLoading() ? "Subir Archivo CSV" : "Cargando archivo..." }}
+    </mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <input
+      type="file"
+      #InputFile
+      hidden
+      [multiple]="multiple()"
+      (input)="onChangeValue(InputFile.files)"
+      [accept]="accept()" />
+    <button
+      mat-raised-button
+      color="primary"
+      (click)="onClick($event)">
+      Subir
+    </button>
+    @if (isLoading()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+  </mat-card-content>
+</mat-card>
+
+<!-- <button
+    mat-raised-button
+    color="primary"
+    (click)="onClick($event)">
+    Dar click
+  </button>
+
+  <input
+    type="file"
+    #InputFile
+    hidden
+    [multiple]="multiple()"
+    (input)="onChangeValue(InputFile.files)"
+    [accept]="accept()" /> -->
+
+<!-- @if (!isLoading() && !!value()?.length) {
+  @for (file of value() ?? []; track file.name) {
+    <div class="text-center">
+      <p class="body--small text--on-surface-variant my-1">
+        {{ "UPLOADED_FILES" | naxTranslate }}
+      </p>
+      <p
+        class="nax-input-file__loaded-file | label--medium text--tertiary bg--tertiary-container rounded--small">
+        <nax-icon
+          size="sm"
+          icon="upload_file" />
+        {{ file.name }}
+      </p>
+    </div>
+  }
+} -->

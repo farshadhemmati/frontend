@@ -1,4 +1,18 @@
 {
   // For more information, visit: https://go.microsoft.com/fwlink/?linkid=827846
-  "recommendations": ["angular.ng-template"]
+  "recommendations": [
+    "angular.ng-template",
+    "cyrilletuzi.angular-schematics",
+    "dbaeumer.vscode-eslint",
+    "eamodio.gitlens",
+    "esbenp.prettier-vscode",
+    "github.vscode-github-actions",
+    "johnpapa.angular2",
+    "oouo-diogo-perdigao.docthis",
+    "pflannery.vscode-versionlens",
+    "pkief.material-icon-theme",
+    "stylelint.vscode-stylelint",
+    "streetsidesoftware.code-spell-checker",
+    "aaron-bond.better-comments"
+  ]
 }
