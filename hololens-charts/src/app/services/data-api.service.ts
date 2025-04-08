@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { CsvTableDataResponse } from '@app/models/experiment-data.model';
 import { Observable } from 'rxjs';
 
-const UPLOAD_URL = 'http://localhost:3000/upload';
+const UPLOAD_URL = 'http://localhost:3000/api/csv/upload';
 
 @Injectable({
   providedIn: 'root',
