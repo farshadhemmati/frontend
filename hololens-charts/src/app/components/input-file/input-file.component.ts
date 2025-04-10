@@ -69,7 +69,6 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
   }
 
   writeValue(value: Nullable<FileList>): void {
-    console.log('value', value);
     this.value.set(value);
   }
   // * --------

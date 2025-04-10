@@ -1,0 +1,7 @@
+<article>
+  <app-input-file
+    accept=".csv"
+    [isLoading]="isLoading()"
+    [ngModel]="selectedFiles"
+    (ngModelChange)="uploadExperiment($event)" />
+</article>

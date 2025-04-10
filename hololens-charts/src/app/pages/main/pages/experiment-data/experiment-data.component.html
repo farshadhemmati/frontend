@@ -1,0 +1,14 @@
+<article>
+  <app-table [tableData]="tableData$ | async">
+    <ng-template
+      #actionsTemplate
+      let-element>
+      <button
+        mat-icon-button
+        color="primary"
+        (click)="goToDetailsPage(element.id)">
+        <mat-icon>visibility</mat-icon>
+      </button>
+    </ng-template>
+  </app-table>
+</article>
