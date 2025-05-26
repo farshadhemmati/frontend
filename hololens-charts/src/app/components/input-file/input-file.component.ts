@@ -10,11 +10,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Nullable } from '@models/nullable.model';
 import { FileManipulation } from '@utils/file-manipulation';
+import { ButtonComponent } from '../button/button.component';
 import { InputBaseComponent } from '../input-base/input-base';
 
 @Component({
@@ -32,7 +32,7 @@ import { InputBaseComponent } from '../input-base/input-base';
       useExisting: forwardRef(() => InputFileComponent),
     },
   ],
-  imports: [FormsModule, MatButtonModule, MatCardModule, MatProgressBarModule],
+  imports: [FormsModule, MatCardModule, MatProgressBarModule, ButtonComponent],
 })
 export class InputFileComponent extends InputBaseComponent<FileList> {
   protected value = signal<Nullable<FileList>>(null);

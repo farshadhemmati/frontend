@@ -41,6 +41,18 @@
       <tr
         mat-row
         *matRowDef="let row; columns: displayedColumns()"></tr>
+      <tr
+        class="mat-row"
+        *matNoDataRow>
+        <td
+          class="mat-cell"
+          [attr.colspan]="displayedColumns().length">
+          <ng-container
+            *ngTemplateOutlet="
+              emptyStateTemplate() ?? defaultEmptyState
+            "></ng-container>
+        </td>
+      </tr>
     </table>
   } @else {
     No hay datos disponibles por el momento
@@ -50,3 +62,7 @@
     [pageSizeOptions]="paginationOptions"
     showFirstLastButtons />
 </div>
+
+<ng-template #defaultEmptyState>
+  No hay datos disponibles por el momento
+</ng-template>

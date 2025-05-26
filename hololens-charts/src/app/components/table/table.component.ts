@@ -26,9 +26,11 @@ export class TableComponent<T extends TableData<unknown>> {
   protected readonly paginationOptions = PAGINATION_OPTIONS;
   protected readonly actionsTemplate =
     contentChild<TemplateRef<unknown>>('actionsTemplate');
+  protected readonly emptyStateTemplate =
+    contentChild<TemplateRef<unknown>>('emptyStateTemplate');
 
   protected displayedColumns = computed(() => {
-    const columns = this.columns() ?? this.tableData()?.headers ?? [];
+    const columns = this.columns() ?? this._tableData()?.headers ?? [];
     return this.actionsTemplate() ? [...columns, 'actions'] : columns;
   });
   protected _tableData = computed(() => this.populateTableData());

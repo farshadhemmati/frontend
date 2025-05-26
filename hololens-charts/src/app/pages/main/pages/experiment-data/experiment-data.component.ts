@@ -3,15 +3,21 @@ import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ButtonComponent } from '@app/components/button/button.component';
 import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentInfo } from '@app/models/experiment.model';
 import { ExperimentApiFacadeService } from '@app/services/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
-import { tap } from 'rxjs';
 
 @Component({
   selector: 'app-experiment-data',
-  imports: [MatIconModule, MatButtonModule, AsyncPipe, TableComponent],
+  imports: [
+    MatIconModule,
+    MatButtonModule,
+    AsyncPipe,
+    TableComponent,
+    ButtonComponent,
+  ],
   templateUrl: './experiment-data.component.html',
 })
 export class ExperimentDataComponent {
@@ -20,9 +26,7 @@ export class ExperimentDataComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected tableData$ = this.experimentApiService
-    .getExperimentsTableInfo()
-    .pipe(tap((data) => console.log(data)));
+  protected tableData$ = this.experimentApiService.getExperimentsTableInfo();
 
   protected goToDetailsPage(id: ExperimentInfo['id']): void {
     this.appStateService.setValue('selectedExperiment', id);

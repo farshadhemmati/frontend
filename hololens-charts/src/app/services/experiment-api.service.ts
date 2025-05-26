@@ -7,12 +7,14 @@ import {
   ExperimentInfo,
   ExperimentInfoGetResponse,
 } from '@app/models/experiment.model';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
+import { SnackbarService } from './snackbar.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ExperimentApiService {
+  private readonly snackbarService = inject(SnackbarService);
   protected readonly http = inject(HttpClient);
 
   getExperimentById(
@@ -33,9 +35,14 @@ export class ExperimentApiService {
     const formData = new FormData();
     formData.append('csvFile', file);
 
-    return this.http.post<CsvUploadPostResponse>(
-      API_ROUTES.experiments.upload,
-      formData,
-    );
+    return this.http
+      .post<CsvUploadPostResponse>(API_ROUTES.experiments.upload, formData)
+      .pipe(
+        tap(() =>
+          this.snackbarService.showMessage({
+            message: '¡Datos subidos correctamente!',
+          }),
+        ),
+      );
   }
 }

@@ -1,0 +1,56 @@
+@if (routerLink(); as link) {
+  @if (isExternalLink()) {
+    <a
+      class="app-button"
+      [attr.href]="routerLink()"
+      target="_blank"
+      [title]="title()">
+      @if (icon(); as icon) {
+        <mat-icon>{{ icon }}</mat-icon>
+      }
+      @if (label(); as label) {
+        {{ label }}
+      }
+    </a>
+  } @else {
+    <a
+      mat-button
+      class="app-button"
+      [routerLink]="link"
+      [queryParams]="queryParams()"
+      [title]="title()">
+      @if (icon(); as icon) {
+        <mat-icon>{{ icon }}</mat-icon>
+      }
+      @if (label(); as label) {
+        {{ label }}
+      }
+    </a>
+  }
+} @else {
+  @if (isIconButton()) {
+    <button
+      mat-icon-button
+      [disabled]="disabled()"
+      [color]="color()"
+      [title]="title() ?? icon()">
+      @if (icon(); as icon) {
+        <mat-icon>{{ icon }}</mat-icon>
+      }
+    </button>
+  } @else {
+    <button
+      mat-raised-button
+      class="app-button"
+      [disabled]="disabled()"
+      [color]="color()"
+      [title]="title() ?? label() ?? icon()">
+      @if (icon(); as icon) {
+        <mat-icon>{{ icon }}</mat-icon>
+      }
+      @if (label(); as label) {
+        {{ label }}
+      }
+    </button>
+  }
+}

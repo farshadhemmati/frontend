@@ -3,12 +3,19 @@
     <ng-template
       #actionsTemplate
       let-element>
-      <button
-        mat-icon-button
-        color="primary"
-        (click)="goToDetailsPage(element.id)">
-        <mat-icon>visibility</mat-icon>
-      </button>
+      <app-button
+        icon="visibility"
+        [isIconButton]="true"
+        title="Ver detalles"
+        (click)="goToDetailsPage(element.id)" />
+    </ng-template>
+
+    <ng-template #emptyStateTemplate>
+      No hay datos, vaya subida de datos para comenzar.
+      <app-button
+        label="Subida de datos"
+        color="accent"
+        routerLink="../upload-experiment" />
     </ng-template>
   </app-table>
 </article>
