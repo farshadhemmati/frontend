@@ -14,7 +14,7 @@
           title="Previous Frame"
           [isIconButton]="true"
           icon="skip_previous"
-          [disabled]="currentFrameIndex() === 0"
+          [disabled]="currentFrameIndex() === 0 || interpolateFrames()"
           (click)="previousFrame()" />
 
         <app-button
@@ -35,7 +35,9 @@
           title="Next Frame"
           [isIconButton]="true"
           icon="skip_next"
-          [disabled]="currentFrameIndex() === totalFrames() - 1"
+          [disabled]="
+            currentFrameIndex() === totalFrames() - 1 || interpolateFrames()
+          "
           (click)="nextFrame()" />
 
         <app-button
@@ -43,6 +45,13 @@
           [isIconButton]="true"
           icon="replay"
           (click)="reset()" />
+      </div>
+
+      <div class="interpolation-controls">
+        <div class="interpolation-label">
+          <app-input-switch [(ngModel)]="interpolateFrames" />
+          <span class="label-text">Interpolar</span>
+        </div>
       </div>
 
       <div class="timeline-container">

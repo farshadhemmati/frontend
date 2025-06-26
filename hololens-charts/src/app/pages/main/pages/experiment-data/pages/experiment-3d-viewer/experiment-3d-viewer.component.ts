@@ -10,7 +10,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '@app/components/button/button.component';
+import { InputSwitchComponent } from '@app/components/input-switch/input-switch.component';
 import { ExperimentData } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
 import { FormatTimePipe } from '@app/pipes/format-time/format-time.pipe';
@@ -26,7 +28,13 @@ import * as THREE from 'three';
 @Component({
   selector: 'app-experiment-3d-viewer',
   templateUrl: './experiment-3d-viewer.component.html',
-  imports: [AsyncPipe, FormatTimePipe, ButtonComponent],
+  imports: [
+    FormsModule,
+    AsyncPipe,
+    FormatTimePipe,
+    ButtonComponent,
+    InputSwitchComponent,
+  ],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -55,6 +63,7 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   protected experimentData$ = this.populateExperimentData$();
   protected experimentData = signal<ExperimentData[]>([]);
   protected isPlaying = signal(false);
+  protected interpolateFrames = signal(false);
   protected currentTime = signal(0);
   protected totalTime = signal(0);
   protected currentFrameIndex = signal(0);
@@ -228,10 +237,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
 
-    console.log('Centro de la escena:', center);
-    console.log('Tamaño de la escena:', size);
-    console.log('Dimensión máxima:', maxDim);
-
     // Calcular distancia de cámara para ver toda la escena
     const fov = this.camera.fov * (Math.PI / 180);
     const cameraDistance = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5; // Factor 1.5 para margen
@@ -244,9 +249,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     );
 
     this.camera.lookAt(center);
-
-    console.log('Nueva posición de cámara:', this.camera.position);
-    console.log('Mirando hacia:', center);
   }
 
   private createHand(color: number, handType: 'right' | 'left'): THREE.Group {
@@ -324,7 +326,7 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
       THREE.MathUtils.degToRad(ry),
       THREE.MathUtils.degToRad(r),
     );
-    head.position.set(x, y, z); // NO escalar
+    head.position.set(x, y, z);
 
     return head;
   }
@@ -335,19 +337,13 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
 
     // Obtener todas las posiciones únicas donde se colocaron objetos
     const objects = this.extractExperimentObjects(experimentData);
-    console.log(`Experimental objects encontrados:`, objects);
 
     Object.entries(objects).forEach(([name, position], index) => {
-      console.log(`Creando objeto ${name} en posición:`, position);
       const object = this.createObject(position, index);
       object.name = name;
       this.objects.push(object);
       this.scene.add(object);
     });
-    console.log(
-      'Posiciones después de meterlos ',
-      this.objects.map(({ position }) => position),
-    );
   }
 
   private extractExperimentObjects(
@@ -425,6 +421,8 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   }
 
   private updateExperimentState(time: number): void {
+    if (this.interpolateFrames()) return this.updateWithInterpolation(time);
+
     const currentFrame = this.findFrameAtTime(time);
     if (!currentFrame) return;
 
@@ -432,7 +430,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const { rightHandRot, leftHandRot, headRot } = currentFrame;
     // Actualizar posiciones de manos
     this.updateHandPosition(this.rightHand, rightHandPos, rightHandRot);
-    console.log('right hand position', this.rightHand.position);
     this.updateHandPosition(this.leftHand, leftHandPos, leftHandRot);
 
     // Actualizar posición de cabeza
@@ -440,10 +437,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
 
     // Actualizar objetos manipulados
     this.updateObjectInteractions(currentFrame);
-    console.log(
-      'object positions:',
-      this.objects.map(({ position }) => position),
-    );
   }
 
   private findFrameAtTime(time: number): Nullable<ExperimentData> {
@@ -547,5 +540,304 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
         this.createExperimentObjects();
       }),
     );
+  }
+
+  private updateWithInterpolation(time: number): void {
+    const { currentFrame, nextFrame, t } =
+      this.findFrameWithInterpolation(time);
+    if (!currentFrame) return;
+
+    // Interpolar manos
+    this.interpolateHandPosition(
+      this.rightHand,
+      currentFrame,
+      nextFrame,
+      t,
+      'right',
+    );
+    this.interpolateHandPosition(
+      this.leftHand,
+      currentFrame,
+      nextFrame,
+      t,
+      'left',
+    );
+
+    // Interpolar cabeza
+    this.interpolateHeadPosition(currentFrame, nextFrame, t);
+
+    // Interpolar objetos
+    this.interpolateObjectInteractions(currentFrame, nextFrame, t);
+  }
+
+  private findFrameWithInterpolation(time: number): {
+    currentFrame: ExperimentData | null;
+    nextFrame: ExperimentData | null;
+    t: number; // Factor de interpolación (0-1)
+  } {
+    const experimentData = this.experimentData();
+    if (!experimentData.length)
+      return { currentFrame: null, nextFrame: null, t: 0 };
+
+    // Encontrar el frame actual y el siguiente
+    let currentFrame: ExperimentData | null = null;
+    let nextFrame: ExperimentData | null = null;
+    let currentIndex = -1;
+
+    for (let i = 0; i < experimentData.length - 1; i++) {
+      const frameTime = parseTimeToMs(experimentData[i].time);
+      const nextFrameTime = parseTimeToMs(experimentData[i + 1].time);
+
+      if (time >= frameTime && time <= nextFrameTime) {
+        currentFrame = experimentData[i];
+        nextFrame = experimentData[i + 1];
+        currentIndex = i;
+        break;
+      }
+    }
+
+    // Si no encontramos un rango, usar el último frame
+    if (!currentFrame) {
+      currentFrame = experimentData[experimentData.length - 1];
+      this.currentFrameIndex.set(experimentData.length - 1);
+      return { currentFrame, nextFrame: null, t: 0 };
+    }
+
+    this.currentFrameIndex.set(currentIndex);
+
+    // Calcular factor de interpolación
+    const currentTime = parseTimeToMs(currentFrame.time);
+    const nextTime = nextFrame ? parseTimeToMs(nextFrame.time) : currentTime;
+    const t =
+      nextTime > currentTime
+        ? (time - currentTime) / (nextTime - currentTime)
+        : 0;
+
+    return { currentFrame, nextFrame, t: Math.max(0, Math.min(1, t)) };
+  }
+
+  private interpolateHandPosition(
+    hand: THREE.Group,
+    currentFrame: ExperimentData,
+    nextFrame: ExperimentData | null,
+    t: number,
+    handType: 'right' | 'left',
+  ): void {
+    const currentPosData =
+      handType === 'right'
+        ? currentFrame.rightHandPos
+        : currentFrame.leftHandPos;
+    const currentRotData =
+      handType === 'right'
+        ? currentFrame.rightHandRot
+        : currentFrame.leftHandRot;
+
+    if (!currentPosData || !currentRotData) return;
+
+    const currentPos = parseCoords(currentPosData);
+    const currentRot = parseCoords(currentRotData);
+
+    if (!nextFrame || t === 0) {
+      // Sin interpolación, usar posición actual
+      hand.position.set(currentPos['x'], currentPos['y'], currentPos['z']);
+      hand.rotation.set(
+        THREE.MathUtils.degToRad(currentRot['p']),
+        THREE.MathUtils.degToRad(currentRot['y']),
+        THREE.MathUtils.degToRad(currentRot['r']),
+      );
+      return;
+    }
+
+    const nextPosData =
+      handType === 'right' ? nextFrame.rightHandPos : nextFrame.leftHandPos;
+    const nextRotData =
+      handType === 'right' ? nextFrame.rightHandRot : nextFrame.leftHandRot;
+
+    if (!nextPosData || !nextRotData) return;
+
+    const nextPos = parseCoords(nextPosData);
+    const nextRot = parseCoords(nextRotData);
+
+    // Interpolar posición
+    const interpolatedPos = new THREE.Vector3(
+      THREE.MathUtils.lerp(currentPos['x'], nextPos['x'], t),
+      THREE.MathUtils.lerp(currentPos['y'], nextPos['y'], t),
+      THREE.MathUtils.lerp(currentPos['z'], nextPos['z'], t),
+    );
+
+    // Interpolar rotación (cuidado con los ángulos)
+    const interpolatedRot = new THREE.Vector3(
+      this.lerpAngle(
+        THREE.MathUtils.degToRad(currentRot['p']),
+        THREE.MathUtils.degToRad(nextRot['p']),
+        t,
+      ),
+      this.lerpAngle(
+        THREE.MathUtils.degToRad(currentRot['y']),
+        THREE.MathUtils.degToRad(nextRot['y']),
+        t,
+      ),
+      this.lerpAngle(
+        THREE.MathUtils.degToRad(currentRot['r']),
+        THREE.MathUtils.degToRad(nextRot['r']),
+        t,
+      ),
+    );
+
+    hand.position.copy(interpolatedPos);
+    hand.rotation.set(interpolatedRot.x, interpolatedRot.y, interpolatedRot.z);
+  }
+
+  private interpolateHeadPosition(
+    currentFrame: ExperimentData,
+    nextFrame: ExperimentData | null,
+    t: number,
+  ): void {
+    if (!currentFrame.headPos || !currentFrame.headRot) return;
+
+    const currentPos = parseCoords(currentFrame.headPos);
+    const currentRot = parseCoords(currentFrame.headRot);
+
+    if (!nextFrame || t === 0 || !nextFrame.headPos || !nextFrame.headRot) {
+      this.head.position.set(currentPos['x'], currentPos['y'], currentPos['z']);
+      this.head.rotation.set(
+        THREE.MathUtils.degToRad(currentRot['p']),
+        THREE.MathUtils.degToRad(currentRot['y']),
+        THREE.MathUtils.degToRad(currentRot['r']),
+      );
+      return;
+    }
+
+    const nextPos = parseCoords(nextFrame.headPos);
+    const nextRot = parseCoords(nextFrame.headRot);
+
+    // Interpolar posición
+    const interpolatedPos = new THREE.Vector3(
+      THREE.MathUtils.lerp(currentPos['x'], nextPos['x'], t),
+      THREE.MathUtils.lerp(currentPos['y'], nextPos['y'], t),
+      THREE.MathUtils.lerp(currentPos['z'], nextPos['z'], t),
+    );
+
+    // Interpolar rotación
+    const interpolatedRot = new THREE.Vector3(
+      this.lerpAngle(
+        THREE.MathUtils.degToRad(currentRot['p']),
+        THREE.MathUtils.degToRad(nextRot['p']),
+        t,
+      ),
+      this.lerpAngle(
+        THREE.MathUtils.degToRad(currentRot['y']),
+        THREE.MathUtils.degToRad(nextRot['y']),
+        t,
+      ),
+      this.lerpAngle(
+        THREE.MathUtils.degToRad(currentRot['r']),
+        THREE.MathUtils.degToRad(nextRot['r']),
+        t,
+      ),
+    );
+
+    this.head.position.copy(interpolatedPos);
+    this.head.rotation.set(
+      interpolatedRot.x,
+      interpolatedRot.y,
+      interpolatedRot.z,
+    );
+  }
+
+  private interpolateObjectInteractions(
+    currentFrame: ExperimentData,
+    nextFrame: ExperimentData | null,
+    t: number,
+  ): void {
+    // Interpolar objetos de la mano derecha
+    if (currentFrame.rightHandObject) {
+      this.interpolateObjectPosition(currentFrame, nextFrame, t, 'right');
+    }
+
+    // Interpolar objetos de la mano izquierda
+    if (currentFrame.leftHandObject) {
+      this.interpolateObjectPosition(currentFrame, nextFrame, t, 'left');
+    }
+  }
+
+  private interpolateObjectPosition(
+    currentFrame: ExperimentData,
+    nextFrame: ExperimentData | null,
+    t: number,
+    hand: 'right' | 'left',
+  ): void {
+    const handObject =
+      hand === 'right'
+        ? currentFrame.rightHandObject
+        : currentFrame.leftHandObject;
+    if (!handObject) return;
+
+    const object = this.objects.find((obj) => obj.name === handObject);
+    if (!object) return;
+
+    const currentHandPos = this.getHandPositionRotation(hand, currentFrame);
+    if (!currentHandPos) return;
+
+    if (!nextFrame || t === 0) {
+      object.position.copy(currentHandPos.position);
+      object.rotation.set(
+        currentHandPos.rotation.x,
+        currentHandPos.rotation.y,
+        currentHandPos.rotation.z,
+      );
+      return;
+    }
+
+    const nextHandPos = this.getHandPositionRotation(hand, nextFrame);
+    if (!nextHandPos) return;
+
+    // Interpolar posición del objeto
+    const interpolatedPos = new THREE.Vector3(
+      THREE.MathUtils.lerp(
+        currentHandPos.position.x,
+        nextHandPos.position.x,
+        t,
+      ),
+      THREE.MathUtils.lerp(
+        currentHandPos.position.y,
+        nextHandPos.position.y,
+        t,
+      ),
+      THREE.MathUtils.lerp(
+        currentHandPos.position.z,
+        nextHandPos.position.z,
+        t,
+      ),
+    );
+
+    // Interpolar rotación del objeto
+    const interpolatedRot = new THREE.Vector3(
+      this.lerpAngle(currentHandPos.rotation.x, nextHandPos.rotation.x, t),
+      this.lerpAngle(currentHandPos.rotation.y, nextHandPos.rotation.y, t),
+      this.lerpAngle(currentHandPos.rotation.z, nextHandPos.rotation.z, t),
+    );
+
+    object.position.copy(interpolatedPos);
+    object.rotation.set(
+      interpolatedRot.x,
+      interpolatedRot.y,
+      interpolatedRot.z,
+    );
+  }
+
+  private lerpAngle(a: number, b: number, t: number): number {
+    // Convertir ángulos a vectores unitarios
+    const x1 = Math.cos(a);
+    const y1 = Math.sin(a);
+    const x2 = Math.cos(b);
+    const y2 = Math.sin(b);
+
+    // Interpolar los vectores
+    const x = THREE.MathUtils.lerp(x1, x2, t);
+    const y = THREE.MathUtils.lerp(y1, y2, t);
+
+    // Convertir de vuelta a ángulo
+    return Math.atan2(y, x);
   }
 }

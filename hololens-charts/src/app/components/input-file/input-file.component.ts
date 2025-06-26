@@ -16,7 +16,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { checkFilesType } from '@app/utils/file-manipulation.utils';
 import { Nullable } from '@models/nullable.model';
 import { ButtonComponent } from '../button/button.component';
-import { InputBaseComponent } from '../input-base/input-base';
+import { InputBaseComponent } from '../input-base/input-base.component';
 
 @Component({
   selector: 'app-input-file',

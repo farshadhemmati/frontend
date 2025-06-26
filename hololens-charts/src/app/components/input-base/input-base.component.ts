@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   Injector,
   OnInit,
@@ -12,6 +13,7 @@ import { Nullable } from '@models/nullable.model';
 
 @Component({
   template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export abstract class InputBaseComponent<T> implements OnInit {
   private readonly injector = inject(Injector);
@@ -41,7 +43,9 @@ export abstract class InputBaseComponent<T> implements OnInit {
   abstract onChangeValue(value: T): void;
   abstract writeValue(value: T): void;
 
+  // eslint-disable-next-line @typescript-eslint/no-empty-function, @typescript-eslint/no-unused-vars
   onChange = (_: unknown): void => {};
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
   onTouch = (): void => {};
 
   registerOnChange(fn: (_: unknown) => void): void {
