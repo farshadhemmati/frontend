@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   HostListener,
@@ -12,8 +13,8 @@ import {
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { checkFilesType } from '@app/utils/file-manipulation.utils';
 import { Nullable } from '@models/nullable.model';
-import { FileManipulation } from '@utils/file-manipulation';
 import { ButtonComponent } from '../button/button.component';
 import { InputBaseComponent } from '../input-base/input-base';
 
@@ -33,6 +34,7 @@ import { InputBaseComponent } from '../input-base/input-base';
     },
   ],
   imports: [FormsModule, MatCardModule, MatProgressBarModule, ButtonComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InputFileComponent extends InputBaseComponent<FileList> {
   protected value = signal<Nullable<FileList>>(null);
@@ -57,7 +59,7 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
   // * --- Control value accessor implementation ---
   onChangeValue(files: Nullable<FileList>): void {
     if (!files?.length) return;
-    if (!FileManipulation.checkFilesType(files, this.accept())) {
+    if (!checkFilesType(files, this.accept())) {
       const inputFile = this.inputFile();
       if (inputFile) inputFile.nativeElement.value = '';
 

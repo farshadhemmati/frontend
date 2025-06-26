@@ -1,8 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   contentChild,
+  contentChildren,
   input,
   TemplateRef,
   viewChild,
@@ -12,6 +14,7 @@ import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { Nullable } from '@app/models/nullable.model';
 import { TableData, TableDataWithPaginator } from '@app/models/table.model';
+import { CustomCellDirective } from './directives/custom-cell.directive.ts/custom-cell.directive';
 import { PAGINATION_OPTIONS } from './table.component.config';
 
 @Component({
@@ -19,9 +22,11 @@ import { PAGINATION_OPTIONS } from './table.component.config';
   templateUrl: './table.component.html',
   standalone: true,
   imports: [FormsModule, MatTableModule, MatPaginatorModule, NgTemplateOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TableComponent<T extends TableData<unknown>> {
   private readonly paginator = viewChild.required(MatPaginator);
+  private readonly customCellDirective = contentChildren(CustomCellDirective);
 
   protected readonly paginationOptions = PAGINATION_OPTIONS;
   protected readonly actionsTemplate =
@@ -37,6 +42,13 @@ export class TableComponent<T extends TableData<unknown>> {
 
   tableData = input.required<Nullable<T>>();
   columns = input<string[]>();
+
+  protected getCustomCellTemplate(
+    field: string,
+  ): TemplateRef<unknown> | undefined {
+    return this.customCellDirective().find((cell) => cell.field() === field)
+      ?.templateRef;
+  }
 
   private populateTableData(): Nullable<TableDataWithPaginator<T>> {
     const tableData = this.tableData();

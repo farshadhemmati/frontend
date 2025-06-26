@@ -1,8 +1,9 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { CustomCellDirective } from '@app/components/table/directives/custom-cell.directive.ts/custom-cell.directive';
 import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentData } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
@@ -13,8 +14,15 @@ import { Observable, of } from 'rxjs';
 
 @Component({
   selector: 'app-experiment-details',
-  imports: [MatIconModule, MatButtonModule, AsyncPipe, TableComponent],
+  imports: [
+    MatIconModule,
+    MatButtonModule,
+    AsyncPipe,
+    CustomCellDirective,
+    TableComponent,
+  ],
   templateUrl: './experiment-details.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExperimentDetailsComponent {
   private readonly experimentApiService = inject(ExperimentApiFacadeService);

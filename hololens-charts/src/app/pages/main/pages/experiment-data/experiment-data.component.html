@@ -8,6 +8,11 @@
         [isIconButton]="true"
         title="Ver detalles"
         (click)="goToDetailsPage(element.id)" />
+      <app-button
+        icon="3d_rotation"
+        [isIconButton]="true"
+        title="Recreación 3D"
+        (click)="goTo3DViewerPage(element.id)" />
     </ng-template>
 
     <ng-template #emptyStateTemplate>

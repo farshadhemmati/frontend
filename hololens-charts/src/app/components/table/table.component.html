@@ -13,7 +13,15 @@
           <td
             mat-cell
             *matCellDef="let element">
-            {{ element[column] }}
+            <ng-container
+              *ngTemplateOutlet="
+                getCustomCellTemplate(column) ?? defaultCustomCell;
+                context: {
+                  rowData: element,
+                  columnName: column,
+                  cellData: element[column],
+                }
+              "></ng-container>
           </td>
         </ng-container>
       }
@@ -65,4 +73,10 @@
 
 <ng-template #defaultEmptyState>
   No hay datos disponibles por el momento
+</ng-template>
+
+<ng-template
+  #defaultCustomCell
+  let-cellData="cellData"
+  >{{ cellData }}
 </ng-template>

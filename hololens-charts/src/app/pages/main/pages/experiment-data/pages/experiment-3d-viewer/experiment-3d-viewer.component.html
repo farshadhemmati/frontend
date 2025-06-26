@@ -1,0 +1,63 @@
+<div class="viewer-container">
+  <div class="canvas-container">
+    <canvas #canvas></canvas>
+  </div>
+
+  @if (experimentData$ | async) {
+    <div class="controls">
+      <div class="timer-display">
+        {{ currentTime() | appFormatTime }}
+      </div>
+
+      <div class="playback-controls">
+        <app-button
+          title="Previous Frame"
+          [isIconButton]="true"
+          icon="skip_previous"
+          [disabled]="currentFrameIndex() === 0"
+          (click)="previousFrame()" />
+
+        <app-button
+          title="Play"
+          [isIconButton]="true"
+          icon="play_arrow"
+          [disabled]="isPlaying()"
+          (click)="play()" />
+
+        <app-button
+          title="Pause"
+          [isIconButton]="true"
+          icon="pause"
+          [disabled]="!isPlaying()"
+          (click)="pause()" />
+
+        <app-button
+          title="Next Frame"
+          [isIconButton]="true"
+          icon="skip_next"
+          [disabled]="currentFrameIndex() === totalFrames() - 1"
+          (click)="nextFrame()" />
+
+        <app-button
+          title="Reset"
+          [isIconButton]="true"
+          icon="replay"
+          (click)="reset()" />
+      </div>
+
+      <div class="timeline-container">
+        <input
+          type="range"
+          class="timeline-slider"
+          [value]="currentTime()"
+          [max]="totalTime()"
+          (input)="seek($event)" />
+
+        <!-- Frame counter -->
+        <div class="frame-counter">
+          Frame {{ currentFrameIndex() + 1 }} / {{ totalFrames() }}
+        </div>
+      </div>
+    </div>
+  }
+</div>

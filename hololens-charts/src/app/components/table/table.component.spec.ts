@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TableData } from '@app/models/table.model';
 import { TableComponent } from './table.component';
 
-type TableComponentType = TableData<string>;
+type TableComponentType = TableData<unknown>;
 
 describe('TableComponent', () => {
   let component: TableComponent<TableComponentType>;

@@ -1,3 +1,25 @@
 <article>
-  <app-table [tableData]="experimentInfo$ | async" />
+  <app-table [tableData]="experimentInfo$ | async">
+    <ng-template
+      appCustomTableCell
+      field="rightHandObject"
+      let-cellData="cellData">
+      @if (!cellData) {
+        Ninguno
+      } @else {
+        {{ cellData }}
+      }
+    </ng-template>
+
+    <ng-template
+      appCustomTableCell
+      field="leftHandObject"
+      let-cellData="cellData">
+      @if (!cellData) {
+        Ninguno
+      } @else {
+        {{ cellData }}
+      }
+    </ng-template>
+  </app-table>
 </article>

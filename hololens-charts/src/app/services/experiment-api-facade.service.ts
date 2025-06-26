@@ -1,11 +1,7 @@
 import { Injectable } from '@angular/core';
-import {
-  ExperimentData,
-  ExperimentInfo,
-  MeasurementType,
-} from '@app/models/experiment.model';
+import { ExperimentData, ExperimentInfo } from '@app/models/experiment.model';
 import { TableData } from '@app/models/table.model';
-import { map, Observable, tap } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ExperimentApiService } from './experiment-api.service';
 
 const columns: (keyof ExperimentInfo)[] = [
@@ -15,7 +11,21 @@ const columns: (keyof ExperimentInfo)[] = [
   'totalErrors',
 ];
 
-const experimentIDTableColumns = Object.values(MeasurementType);
+const experimentIDTableColumns: (keyof ExperimentData)[] = [
+  'rightHandObject',
+  'leftHandObject',
+  'rightHandPos',
+  'leftHandPos',
+  'headPos',
+  'eyeTrackerPos',
+  'eyeTrackerDir',
+  'rightHandRot',
+  'leftHandRot',
+  'headRot',
+  'objectPut',
+  'totalErrors',
+  'time',
+];
 
 @Injectable({
   providedIn: 'root',
@@ -35,12 +45,19 @@ export class ExperimentApiFacadeService extends ExperimentApiService {
     id: ExperimentInfo['id'],
   ): Observable<TableData<ExperimentData>> {
     return this.getExperimentById(id).pipe(
-      tap((data) => console.log(data)),
       map(({ experimentData }) => ({
         headers: experimentIDTableColumns,
         rows: experimentData,
         length: experimentData.length,
       })),
+    );
+  }
+
+  getExperimentData(
+    experimentID: ExperimentInfo['id'],
+  ): Observable<ExperimentData[]> {
+    return this.getExperimentById(experimentID).pipe(
+      map(({ experimentData }) => experimentData),
     );
   }
 }
