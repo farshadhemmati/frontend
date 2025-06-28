@@ -1,3 +1,4 @@
+import { NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +15,7 @@ import { RouterLink } from '@angular/router';
   templateUrl: './button.component.html',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatListModule],
+  imports: [NgClass, RouterLink, MatButtonModule, MatIconModule, MatListModule],
 })
 export class ButtonComponent {
   protected isExternalLink = computed(() => this.populateIsExternalLink());
@@ -24,6 +25,7 @@ export class ButtonComponent {
   disabled = input(false);
   isIconButton = input(false);
   color = input<'primary' | 'accent' | 'warn'>('primary');
+  background = input<'primary' | 'none'>('primary');
   routerLink = input<string>();
   queryParams = input<Record<string, string | number | boolean>>();
   title = input<string>();

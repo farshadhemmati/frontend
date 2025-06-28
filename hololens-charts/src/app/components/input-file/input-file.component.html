@@ -1,10 +1,12 @@
-<mat-card class="flex">
-  <mat-card-header>
-    <mat-card-title>
-      {{ !isLoading() ? "Subir Archivo CSV" : "Cargando archivo..." }}
-    </mat-card-title>
-  </mat-card-header>
-  <mat-card-content class="text-center">
+<mat-card
+  class="flex align-center justify-center h-100 m-4"
+  [class.drag-over]="isDragOver()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)">
+  <mat-card-content
+    class="input-file flex text-center justify-center"
+    [class.drag-over]="isDragOver()">
     <input
       type="file"
       #InputFile
@@ -18,39 +20,8 @@
       (click)="onClick($event)" />
 
     @if (isLoading()) {
+      <p>{{ "Cargando archivo..." }}</p>
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
     }
   </mat-card-content>
 </mat-card>
-
-<!-- <button
-    mat-raised-button
-    color="primary"
-    (click)="onClick($event)">
-    Dar click
-  </button>
-
-  <input
-    type="file"
-    #InputFile
-    hidden
-    [multiple]="multiple()"
-    (input)="onChangeValue(InputFile.files)"
-    [accept]="accept()" /> -->
-
-<!-- @if (!isLoading() && !!value()?.length) {
-  @for (file of value() ?? []; track file.name) {
-    <div class="text-center">
-      <p class="body--small text--on-surface-variant my-1">
-        {{ "UPLOADED_FILES" | naxTranslate }}
-      </p>
-      <p
-        class="nax-input-file__loaded-file | label--medium text--tertiary bg--tertiary-container rounded--small">
-        <nax-icon
-          size="sm"
-          icon="upload_file" />
-        {{ file.name }}
-      </p>
-    </div>
-  }
-} -->

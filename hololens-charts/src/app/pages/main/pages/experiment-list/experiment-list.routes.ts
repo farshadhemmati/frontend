@@ -10,17 +10,21 @@ export const EXPERIMENT_DATA_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./experiment-data.component').then(
-        (m) => m.ExperimentDataComponent,
+      import('./experiment-list.component').then(
+        (m) => m.ExperimentListComponent,
       ),
+  },
+  {
+    title: 'Upload Experiment',
+    path: 'upload-experiment',
+    loadChildren: () =>
+      import('./pages/upload-experiment/upload-experiment.routes'),
   },
   {
     path: ':id',
     canMatch: [isExperimentSelectedGuard],
     loadChildren: () =>
-      import('./pages/experiment-details/experiment-details.routes').then(
-        (m) => m.EXPERIMENT_DETAILS_ROUTES,
-      ),
+      import('./pages/experiment-details/experiment-details.routes'),
   },
   {
     path: '**',

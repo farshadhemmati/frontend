@@ -4,24 +4,26 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonComponent } from '@app/components/button/button.component';
+import { HeaderComponent } from '@app/components/header/header.component';
 import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentInfo } from '@app/models/experiment.model';
 import { ExperimentApiFacadeService } from '@app/services/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
 
 @Component({
-  selector: 'app-experiment-data',
+  selector: 'app-experiment-list',
   imports: [
     MatIconModule,
     MatButtonModule,
     AsyncPipe,
     TableComponent,
     ButtonComponent,
+    HeaderComponent,
   ],
-  templateUrl: './experiment-data.component.html',
+  templateUrl: './experiment-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ExperimentDataComponent {
+export class ExperimentListComponent {
   private readonly experimentApiService = inject(ExperimentApiFacadeService);
   private readonly appStateService = inject(AppStateService);
   private readonly router = inject(Router);

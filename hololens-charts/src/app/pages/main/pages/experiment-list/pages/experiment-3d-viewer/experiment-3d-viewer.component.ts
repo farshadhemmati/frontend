@@ -13,7 +13,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonComponent } from '@app/components/button/button.component';
+import { HeaderComponent } from '@app/components/header/header.component';
 import { InputSwitchComponent } from '@app/components/input-switch/input-switch.component';
 import { PYRCoords, XYZCoords } from '@app/models/coords.model';
 import { ExperimentObject } from '@app/models/experiment-object.model';
@@ -33,16 +35,12 @@ import {
 } from '@app/utils/interpolation.utils';
 import { Observable, of, take, tap } from 'rxjs';
 import * as THREE from 'three';
+import { OrbitControls } from 'three-orbitcontrols-ts';
 import {
-  AXES_SIZE,
   BACKGROUND_COLOR,
   CAMERA_FAR,
   CAMERA_FOV,
   CAMERA_NEAR,
-  GRID_COLOR1,
-  GRID_COLOR2,
-  GRID_DIVISIONS,
-  GRID_SIZE,
   LIGHT_COLOR,
   LIGHT_INTENSITY,
   LIGHT_POSITION_X,
@@ -60,6 +58,7 @@ import { FrameInfo } from './experiment-3d-viewer.model';
     AsyncPipe,
     FormatTimePipe,
     ButtonComponent,
+    HeaderComponent,
     InputSwitchComponent,
   ],
   standalone: true,
@@ -68,6 +67,8 @@ import { FrameInfo } from './experiment-3d-viewer.model';
 export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   private readonly appStateService = inject(AppStateService);
   private readonly experimentApiService = inject(ExperimentApiFacadeService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly document = inject(DOCUMENT);
 
   private readonly canvas =
@@ -77,6 +78,8 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   private camera!: THREE.PerspectiveCamera;
   private renderer!: THREE.WebGLRenderer;
   private animationId?: number;
+  private orbitControls!: OrbitControls;
+  private sceneCenter = new THREE.Vector3();
 
   // Objetos 3D del experimento
   private rightHand!: THREE.Group;
@@ -115,6 +118,11 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     if (!this.animationId) return;
     cancelAnimationFrame(this.animationId);
+    this.orbitControls?.dispose();
+  }
+
+  protected goBack(): void {
+    this.router.navigate(['../..'], { relativeTo: this.route });
   }
 
   protected play(): void {
@@ -142,16 +150,14 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
 
   protected nextFrame(): void {
     const experimentData = this.experimentData();
-    if (!experimentData) return;
-
     const currentIndex = this.frameInfo()?.index ?? 0;
     const nextIndex = Math.min(currentIndex + 1, experimentData.length - 1);
     if (nextIndex === currentIndex) return;
 
-    const nextFrame = experimentData[nextIndex];
-    const frameTime = nextFrame.millisecond;
-    this.updateExperimentState(frameTime);
+    const nextFrameTime = experimentData[nextIndex].millisecond + 1;
+    this.updateExperimentState(nextFrameTime);
   }
+
   protected previousFrame(): void {
     const experimentData = this.experimentData();
     const { index } = this.frameInfo() ?? {};
@@ -165,6 +171,16 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     this.updateExperimentState(frameTime);
   }
 
+  protected resetCamera(): void {
+    if (!this.orbitControls) return;
+    this.adjustCameraToFitScene();
+  }
+
+  protected toggleAutoRotate(): void {
+    if (!this.orbitControls) return;
+    this.orbitControls.autoRotate = !this.orbitControls.autoRotate;
+  }
+
   private animate(): void {
     this.animationId = requestAnimationFrame(() => this.animate());
 
@@ -173,6 +189,10 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
       if (currentTime > this.totalTime()) return;
 
       this.updateExperimentState(currentTime);
+    }
+
+    if (this.orbitControls) {
+      this.orbitControls.update();
     }
 
     this.renderer.render(this.scene, this.camera);
@@ -193,17 +213,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const width = container.clientWidth;
     const height = container.clientHeight;
 
-    const gridHelper = new THREE.GridHelper(
-      GRID_SIZE,
-      GRID_DIVISIONS,
-      GRID_COLOR1,
-      GRID_COLOR2,
-    );
-    this.scene.add(gridHelper);
-
-    const axesHelper = new THREE.AxesHelper(AXES_SIZE);
-    this.scene.add(axesHelper);
-
     this.camera = new THREE.PerspectiveCamera(
       CAMERA_FOV,
       width / height,
@@ -223,9 +232,16 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     this.renderer.setPixelRatio(pixelRatio);
 
     // Luces
-    const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
-    this.scene.add(ambientLight);
+    this.setupUniformLighting();
 
+    // Configurar cámara
+    this.setupCameraControls();
+
+    // Agregar listener para resize
+    this.addResizeListener();
+  }
+
+  private setupUniformLighting(): void {
     const directionalLight = new THREE.DirectionalLight(
       LIGHT_COLOR,
       LIGHT_INTENSITY,
@@ -237,8 +253,17 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     );
     this.scene.add(directionalLight);
 
-    // Agregar listener para resize
-    this.addResizeListener();
+    // HemisphereLight simula la luz del cielo y del suelo
+    const hemisphereLight = new THREE.HemisphereLight(
+      0xffffff, // Color del cielo (arriba)
+      0xffffff, // Color del suelo (abajo)
+      0.5, // Intensidad
+    );
+    this.scene.add(hemisphereLight);
+
+    // Luz ambiental adicional para asegurar uniformidad completa
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
+    this.scene.add(ambientLight);
   }
 
   private addResizeListener(): void {
@@ -307,6 +332,8 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
 
+    this.sceneCenter.copy(center);
+
     // Calcular distancia de cámara para ver toda la escena
     const fov = this.camera.fov * (Math.PI / 180);
     const cameraDistance = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5; // Factor 1.5 para margen
@@ -319,6 +346,38 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     );
 
     this.camera.lookAt(center);
+
+    if (!this.orbitControls) return;
+    this.orbitControls.target.copy(center);
+    this.orbitControls.update();
+  }
+
+  private setupCameraControls(): void {
+    this.orbitControls = new OrbitControls(
+      this.camera,
+      this.renderer.domElement,
+    );
+
+    // Configuración de controles
+    this.orbitControls.enableDamping = true; // Suavizado del movimiento
+    this.orbitControls.dampingFactor = 0.05;
+    // this.orbitControls.screenSpacePanning = false;
+
+    // Límites de zoom
+    this.orbitControls.minDistance = 10;
+    this.orbitControls.maxDistance = 1000;
+
+    // Límites de ángulo vertical (evitar que gire completamente)
+    this.orbitControls.maxPolarAngle = Math.PI;
+
+    // Velocidades de rotación y zoom
+    this.orbitControls.rotateSpeed = 0.1;
+    this.orbitControls.zoomSpeed = 0.2;
+    // this.orbitControls.panSpeed = 0.8;
+
+    // Auto-rotación (opcional)
+    this.orbitControls.autoRotate = false;
+    this.orbitControls.autoRotateSpeed = 2.0;
   }
 
   private createRightHand(

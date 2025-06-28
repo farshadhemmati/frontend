@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  HostBinding,
   HostListener,
   effect,
   forwardRef,
@@ -37,7 +38,10 @@ import { InputBaseComponent } from '../input-base/input-base.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InputFileComponent extends InputBaseComponent<FileList> {
+  @HostBinding('class') class = 'h-80v';
+
   protected value = signal<Nullable<FileList>>(null);
+  protected isDragOver = signal(false);
 
   inputFile = viewChild<ElementRef<HTMLInputElement>>('InputFile');
 
@@ -48,12 +52,6 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
   constructor() {
     super();
     this.resetValueEffect();
-  }
-
-  @HostListener('dropPayload', ['$event']) onDropPayload(
-    event: FileList,
-  ): void {
-    this.onChangeValue(event);
   }
 
   // * --- Control value accessor implementation ---
@@ -74,6 +72,42 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
     this.value.set(value);
   }
   // * --------
+
+  // Drag and Drop event handlers
+  protected onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(true);
+  }
+
+  protected onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    // Solo quitar el estado si realmente salimos del componente
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = event.clientX;
+    const y = event.clientY;
+
+    if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
+      this.isDragOver.set(false);
+    }
+  }
+
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragOver.set(false);
+
+    const files = event.dataTransfer?.files;
+    if (!files) return;
+    this.onChangeValue(files);
+  }
+
+  @HostListener('dropPayload', ['$event']) protected onDropPayload(
+    event: FileList,
+  ): void {
+    this.onChangeValue(event);
+  }
 
   protected onClick(event: Event): void {
     this.inputFile()?.nativeElement.click();

@@ -1,14 +1,15 @@
-<div class="viewer-container">
+<article class="viewer-container">
+  <app-header
+    title="Recreación 3D"
+    subtitle="Visualiza la recreación 3D del experimento"
+    (clickBack)="goBack()" />
+
   <div class="canvas-container">
     <canvas #canvas></canvas>
   </div>
 
   @if (experimentViewInfo$ | async) {
     <div class="controls">
-      <div class="timer-display">
-        {{ currentTime() | appFormatTime }}
-      </div>
-
       <div class="playback-controls">
         <app-button
           title="Previous Frame"
@@ -45,12 +46,24 @@
           [isIconButton]="true"
           icon="replay"
           (click)="reset()" />
-      </div>
 
-      <div class="interpolation-controls">
-        <div class="interpolation-label">
-          <app-input-switch [(ngModel)]="interpolateFrames" />
-          <span class="label-text">Interpolar</span>
+        <app-button
+          title="Reset Camera"
+          [isIconButton]="true"
+          icon="center_focus_strong"
+          (click)="resetCamera()" />
+
+        <app-button
+          title="Auto Rotate"
+          [isIconButton]="true"
+          icon="360"
+          (click)="toggleAutoRotate()" />
+
+        <div class="interpolation-controls">
+          <div class="interpolation-label">
+            <app-input-switch [(ngModel)]="interpolateFrames" />
+            <span class="label-text">Interpolar</span>
+          </div>
         </div>
       </div>
 
@@ -63,10 +76,14 @@
           (input)="seek($event)" />
 
         <!-- Frame counter -->
-        <div class="frame-counter">
+
+        <div class="timer-display frame-counter flex justify-between">
+          <div>
+            {{ currentTime() | appFormatTime }}
+          </div>
           Frame {{ frameInfo()?.index ?? 0 + 1 }} / {{ totalFrames() }}
         </div>
       </div>
     </div>
   }
-</div>
+</article>

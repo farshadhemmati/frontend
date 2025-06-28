@@ -1,8 +1,8 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { HeaderComponent } from '@app/components/header/header.component';
 import { CustomCellDirective } from '@app/components/table/directives/custom-cell.directive.ts/custom-cell.directive';
 import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentData } from '@app/models/experiment.model';
@@ -16,10 +16,10 @@ import { Observable, of } from 'rxjs';
   selector: 'app-experiment-details',
   imports: [
     MatIconModule,
-    MatButtonModule,
     AsyncPipe,
     CustomCellDirective,
     TableComponent,
+    HeaderComponent,
   ],
   templateUrl: './experiment-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

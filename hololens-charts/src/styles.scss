@@ -20,19 +20,33 @@ mat-sidenav {
 
 // Tables
 .table-container {
-  max-width: 800px; /* Ajusta el ancho máximo de la tabla */
-  margin: 20px auto; /* Centra la tabla horizontalmente y añade un margen superior/inferior */
-  padding: 16px; /* Añade un poco de espacio interno */
-  border-radius: 8px; /* Bordes redondeados */
-  background-color: #ffffff; /* Fondo blanco */
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* Sombra ligera */
-  overflow-x: scroll;
+  max-width: 800px;
+  max-height: 600px;
+  margin: 20px auto;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  overflow: scroll;
 }
 
 .app-button {
   display: inline-block !important;
   width: fit-content !important;
   height: fit-content !important;
+}
+
+.flat-button {
+  background-color: transparent !important;
+}
+
+.colored-button {
+  background-color: #3f51b5 !important;
+  color: #fff !important;
+
+  mat-icon {
+    color: #fff !important;
+  }
 }
 
 .flex {
@@ -143,11 +157,59 @@ mat-sidenav {
   letter-spacing: 0.5px;
 }
 
+.m-4 {
+  margin: 16px;
+}
+
+.h-80v {
+  height: 80vh;
+}
+
+.h-100 {
+  height: 100%;
+}
+
+.align-center {
+  align-items: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.input-file {
+  display: flex !important;
+  height: 60%;
+  width: 50%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  border: 2px dashed #ccc;
+  border-radius: 12px;
+  background-color: #f9f9f9;
+  transition: all 0.3s ease;
+  position: relative;
+  min-height: 200px;
+
+  &.drag-over {
+    border-color: #3f51b5;
+    background-color: #e3f2fd;
+    border-style: solid;
+    transform: scale(1.02);
+    box-shadow: 0 8px 25px rgba(0, 123, 255, 0.25);
+  }
+}
+
 canvas {
   border: 1px solid #ddd;
   border-radius: 8px;
   max-width: 100%;
-  max-height: 100%;
+  max-height: 90%;
   width: auto !important;
   height: auto !important;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
@@ -183,4 +245,109 @@ article {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+// Header Styles
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: #fff;
+  border-bottom: 1px solid #e0e0e0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  height: 6vh;
+  max-height: 6vh;
+
+  > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  > div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+// Header content (title and subtitle container)
+header div div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+// Title styling
+header h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #212121;
+}
+
+/* Subtitle styling */
+header p {
+  margin: 2px 0 0 0;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: #757575;
+}
+
+header mat-icon,
+header .app-button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+header mat-icon {
+  font-size: 24px;
+  width: 24px;
+  height: 24px;
+  color: #424242;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #212121;
+  background-color: #f5f5f5;
+  margin: 0;
+  padding: 0;
+}
+
+* {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 3px;
+    transition: all 0.2s ease;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.4);
+  }
+
+  /* Eliminar flechas y esquinas */
+  &::-webkit-scrollbar-button {
+    display: none;
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
 }

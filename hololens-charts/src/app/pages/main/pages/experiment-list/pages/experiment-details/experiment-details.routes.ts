@@ -12,9 +12,9 @@ export const EXPERIMENT_DETAILS_ROUTES: Routes = [
   {
     path: '3d-viewer',
     loadComponent: () =>
-      import(
-        '../../pages/experiment-3d-viewer/experiment-3d-viewer.component'
-      ).then((m) => m.Experiment3DViewerComponent),
+      import('../experiment-3d-viewer/experiment-3d-viewer.component').then(
+        (m) => m.Experiment3DViewerComponent,
+      ),
   },
   {
     path: '**',

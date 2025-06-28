@@ -1,0 +1,24 @@
+<header aria-labelledby="heading">
+  <div>
+    @if (icon(); as icon) {
+      <mat-icon>{{ icon }}</mat-icon>
+    } @else {
+      <app-button
+        icon="arrow_back"
+        title="Página anterior"
+        background="none"
+        [isIconButton]="true"
+        (click)="back()"
+        [routerLink]="isClickBackObserved() ? '' : '..'" />
+    }
+    <div>
+      <h2 id="heading">{{ title() }}</h2>
+      @if (subtitle(); as subtitle) {
+        <p>{{ subtitle }}</p>
+      }
+    </div>
+  </div>
+  <div>
+    <ng-content select="[actions]" />
+  </div>
+</header>

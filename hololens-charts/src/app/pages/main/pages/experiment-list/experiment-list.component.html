@@ -1,4 +1,15 @@
 <article>
+  <app-header
+    title="Experimentos"
+    icon="analytics">
+    <ng-content actions>
+      <app-button
+        icon="upload_file"
+        label="Subir"
+        routerLink="upload-experiment" />
+    </ng-content>
+  </app-header>
+
   <app-table [tableData]="tableData$ | async">
     <ng-template
       #actionsTemplate
