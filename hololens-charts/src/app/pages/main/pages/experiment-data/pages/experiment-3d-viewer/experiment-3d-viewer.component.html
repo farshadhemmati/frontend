@@ -3,7 +3,7 @@
     <canvas #canvas></canvas>
   </div>
 
-  @if (experimentData$ | async) {
+  @if (experimentViewInfo$ | async) {
     <div class="controls">
       <div class="timer-display">
         {{ currentTime() | appFormatTime }}
@@ -14,7 +14,7 @@
           title="Previous Frame"
           [isIconButton]="true"
           icon="skip_previous"
-          [disabled]="currentFrameIndex() === 0 || interpolateFrames()"
+          [disabled]="frameInfo()?.index === 0 || interpolateFrames()"
           (click)="previousFrame()" />
 
         <app-button
@@ -36,7 +36,7 @@
           [isIconButton]="true"
           icon="skip_next"
           [disabled]="
-            currentFrameIndex() === totalFrames() - 1 || interpolateFrames()
+            frameInfo()?.index === totalFrames() - 1 || interpolateFrames()
           "
           (click)="nextFrame()" />
 
@@ -64,7 +64,7 @@
 
         <!-- Frame counter -->
         <div class="frame-counter">
-          Frame {{ currentFrameIndex() + 1 }} / {{ totalFrames() }}
+          Frame {{ frameInfo()?.index ?? 0 + 1 }} / {{ totalFrames() }}
         </div>
       </div>
     </div>

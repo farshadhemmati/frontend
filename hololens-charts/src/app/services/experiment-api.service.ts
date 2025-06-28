@@ -3,9 +3,10 @@ import { inject, Injectable } from '@angular/core';
 import { API_ROUTES } from '@app/constants/api-routes';
 import {
   CsvUploadPostResponse,
-  ExperimentExtendedInfoResponse,
+  ExperimentExtendedInfoGetResponse,
   ExperimentInfo,
   ExperimentInfoGetResponse,
+  ExperimentViewInfo,
 } from '@app/models/experiment.model';
 import { Observable, tap } from 'rxjs';
 import { SnackbarService } from './snackbar.service';
@@ -19,15 +20,23 @@ export class ExperimentApiService {
 
   getExperimentById(
     id: ExperimentInfo['id'],
-  ): Observable<ExperimentExtendedInfoResponse> {
-    return this.http.get<ExperimentExtendedInfoResponse>(
-      API_ROUTES.experiments.id.get(id),
+  ): Observable<ExperimentExtendedInfoGetResponse> {
+    return this.http.get<ExperimentExtendedInfoGetResponse>(
+      API_ROUTES.experiments.id.root(id),
     );
   }
 
   getExperimentsInfo(): Observable<ExperimentInfoGetResponse> {
     return this.http.get<ExperimentInfoGetResponse>(
       API_ROUTES.experiments.info,
+    );
+  }
+
+  getExperimentViewInfo(
+    id: ExperimentInfo['id'],
+  ): Observable<ExperimentViewInfo> {
+    return this.http.get<ExperimentViewInfo>(
+      API_ROUTES.experiments.id.view(id),
     );
   }
 

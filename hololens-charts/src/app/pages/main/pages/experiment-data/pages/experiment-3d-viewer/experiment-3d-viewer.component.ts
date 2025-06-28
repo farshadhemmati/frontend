@@ -5,25 +5,52 @@ import {
   ElementRef,
   OnDestroy,
   OnInit,
+  computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '@app/components/button/button.component';
 import { InputSwitchComponent } from '@app/components/input-switch/input-switch.component';
-import { ExperimentData } from '@app/models/experiment.model';
+import { PYRCoords, XYZCoords } from '@app/models/coords.model';
+import { ExperimentObject } from '@app/models/experiment-object.model';
+import {
+  ExperimentViewData,
+  ExperimentViewInfo,
+  ExperimentViewInfoGetResponse,
+} from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
 import { FormatTimePipe } from '@app/pipes/format-time/format-time.pipe';
 import { ExperimentApiFacadeService } from '@app/services/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
+import { createObject } from '@app/utils/3d-view.utils';
 import {
-  parseCoords,
-  parseTimeToMs,
-} from '@app/utils/experiment-data-parse.utils';
-import { Observable, of, tap } from 'rxjs';
+  interpolatePosition,
+  interpolateRotation,
+} from '@app/utils/interpolation.utils';
+import { Observable, of, take, tap } from 'rxjs';
 import * as THREE from 'three';
+import {
+  AXES_SIZE,
+  BACKGROUND_COLOR,
+  CAMERA_FAR,
+  CAMERA_FOV,
+  CAMERA_NEAR,
+  GRID_COLOR1,
+  GRID_COLOR2,
+  GRID_DIVISIONS,
+  GRID_SIZE,
+  LIGHT_COLOR,
+  LIGHT_INTENSITY,
+  LIGHT_POSITION_X,
+  LIGHT_POSITION_Y,
+  LIGHT_POSITION_Z,
+  MAX_PIXEL_RATIO,
+} from './experiment-3d-viewer.config';
+import { FrameInfo } from './experiment-3d-viewer.model';
 
 @Component({
   selector: 'app-experiment-3d-viewer',
@@ -59,15 +86,26 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
 
   // Control de tiempo
   private startTime = signal(0);
+  private experimentView =
+    signal<Nullable<ExperimentViewInfoGetResponse>>(null);
+  private experimentData = computed(
+    () => this.experimentView()?.experimentData ?? [],
+  );
 
-  protected experimentData$ = this.populateExperimentData$();
-  protected experimentData = signal<ExperimentData[]>([]);
+  protected experimentViewInfo$ = this.populateExperimentViewInfo$();
+  protected totalTime = computed(() => this.experimentView()?.totalTime ?? 0);
+  protected totalFrames = computed(() => this.experimentData().length);
+
   protected isPlaying = signal(false);
   protected interpolateFrames = signal(false);
   protected currentTime = signal(0);
-  protected totalTime = signal(0);
-  protected currentFrameIndex = signal(0);
-  protected totalFrames = signal(0);
+  protected frameInfo = signal<Nullable<FrameInfo>>(null);
+
+  constructor() {
+    this.updateHandsEffect();
+    this.updateHeadEffect();
+    this.updateObjectsEffect();
+  }
 
   ngOnInit(): void {
     this.initializeScene();
@@ -92,69 +130,86 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
 
   protected reset(): void {
     this.isPlaying.set(false);
-    this.currentTime.set(0);
-    this.currentFrameIndex.set(0);
     this.updateExperimentState(0);
   }
 
   protected seek(event: Event): void {
     this.pause();
     const target = event.target as HTMLInputElement;
-    this.currentTime.set(parseFloat(target.value));
-    this.updateExperimentState(this.currentTime());
+    const targetTime = parseFloat(target.value);
+    this.updateExperimentState(targetTime);
   }
 
   protected nextFrame(): void {
     const experimentData = this.experimentData();
     if (!experimentData) return;
 
-    const currentIndex = this.currentFrameIndex();
+    const currentIndex = this.frameInfo()?.index ?? 0;
     const nextIndex = Math.min(currentIndex + 1, experimentData.length - 1);
+    if (nextIndex === currentIndex) return;
 
-    if (nextIndex !== currentIndex) {
-      this.currentFrameIndex.set(nextIndex);
-      const nextFrame = experimentData[nextIndex];
-      const frameTime = parseTimeToMs(nextFrame.time);
-      this.currentTime.set(frameTime);
-      this.updateExperimentState(frameTime);
-    }
+    const nextFrame = experimentData[nextIndex];
+    const frameTime = nextFrame.millisecond;
+    this.updateExperimentState(frameTime);
   }
-
   protected previousFrame(): void {
     const experimentData = this.experimentData();
-    if (!experimentData) return;
+    const { index } = this.frameInfo() ?? {};
+    if (!experimentData || !index) return;
 
-    const currentIndex = this.currentFrameIndex();
-    const prevIndex = Math.max(currentIndex - 1, 0);
+    const prevIndex = Math.max(index - 1, 0);
+    if (prevIndex === index) return;
 
-    if (prevIndex !== currentIndex) {
-      this.currentFrameIndex.set(prevIndex);
-      const prevFrame = experimentData[prevIndex];
-      const frameTime = parseTimeToMs(prevFrame.time);
-      this.currentTime.set(frameTime);
-      this.updateExperimentState(frameTime);
+    const prevFrame = experimentData[prevIndex];
+    const frameTime = prevFrame.millisecond;
+    this.updateExperimentState(frameTime);
+  }
+
+  private animate(): void {
+    this.animationId = requestAnimationFrame(() => this.animate());
+
+    if (this.isPlaying()) {
+      const currentTime = Date.now() - this.startTime();
+      if (currentTime > this.totalTime()) return;
+
+      this.updateExperimentState(currentTime);
     }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private updateExperimentState(time: number): void {
+    this.currentTime.set(time);
+    this.frameInfo.set(this.populateFrameInfo(time));
   }
 
   private initializeScene(): void {
     // Configurar escena
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xf0f0f0);
+    this.scene.background = new THREE.Color(BACKGROUND_COLOR);
 
     // Obtener dimensiones del contenedor
     const container = this.canvas().nativeElement.parentElement!;
     const width = container.clientWidth;
-    const height = container.clientHeight || 600; // Altura mínima si no está definida
+    const height = container.clientHeight;
 
-    const gridHelper = new THREE.GridHelper(200, 20, 0x888888, 0xcccccc);
+    const gridHelper = new THREE.GridHelper(
+      GRID_SIZE,
+      GRID_DIVISIONS,
+      GRID_COLOR1,
+      GRID_COLOR2,
+    );
     this.scene.add(gridHelper);
 
-    const axesHelper = new THREE.AxesHelper(50);
+    const axesHelper = new THREE.AxesHelper(AXES_SIZE);
     this.scene.add(axesHelper);
 
-    this.camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
-    this.camera.position.set(40, -30, -10);
-    this.camera.lookAt(0, 0, 0);
+    this.camera = new THREE.PerspectiveCamera(
+      CAMERA_FOV,
+      width / height,
+      CAMERA_NEAR,
+      CAMERA_FAR,
+    );
 
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas().nativeElement,
@@ -164,14 +219,22 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     // Configurar tamaño y pixel ratio para evitar borrosidad
     this.renderer.setSize(width, height);
     const devicePixelRatio = this.document.defaultView?.devicePixelRatio ?? 1;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
+    this.renderer.setPixelRatio(pixelRatio);
 
     // Luces
     const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
     this.scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(10, 10, 5);
+    const directionalLight = new THREE.DirectionalLight(
+      LIGHT_COLOR,
+      LIGHT_INTENSITY,
+    );
+    directionalLight.position.set(
+      LIGHT_POSITION_X,
+      LIGHT_POSITION_Y,
+      LIGHT_POSITION_Z,
+    );
     this.scene.add(directionalLight);
 
     // Agregar listener para resize
@@ -190,33 +253,40 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const container = this.canvas().nativeElement.parentElement!;
     const width = container.clientWidth;
     const height = container.clientHeight;
+    if (width <= 0 || height <= 0) return;
 
-    // Solo actualizar si tenemos dimensiones válidas
-    if (width > 0 && height > 0) {
-      // Actualizar cámara
-      this.camera.aspect = width / height;
-      this.camera.updateProjectionMatrix();
+    // Actualizar cámara
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
 
-      // Actualizar renderer
-      this.renderer.setSize(width, height);
-      this.renderer.setPixelRatio(
-        Math.min(this.document.defaultView?.devicePixelRatio ?? 1, 2),
-      );
-    }
+    // Actualizar renderer
+    const devicePixelRatio = this.document.defaultView?.devicePixelRatio ?? 1;
+    const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
+
+    this.renderer.setSize(width, height);
+    this.renderer.setPixelRatio(pixelRatio);
   }
 
-  private createExperimentObjects(): void {
+  private createExperimentObjects(experimentView: ExperimentViewInfo): void {
+    const { objects, experimentData } = experimentView;
+    const initialFrame = experimentData.at(0);
+    if (!initialFrame) return;
+
     // Crear representaciones 3D de las manos
-    this.rightHand = this.createHand(0xff0000, 'right');
-    this.leftHand = this.createHand(0x0000ff, 'left');
-    this.head = this.createHead();
+    const rightHand = this.createRightHand(initialFrame);
+    const leftHand = this.createLeftHand(initialFrame);
+    if (!rightHand || !leftHand) return;
+
+    this.rightHand = rightHand;
+    this.leftHand = leftHand;
+    this.head = this.createHead(initialFrame);
 
     this.scene.add(this.rightHand);
     this.scene.add(this.leftHand);
     this.scene.add(this.head);
 
     // Crear objetos del experimento
-    this.createExperimentalObjects();
+    this.createObjects(objects);
 
     // Calcular límites de la escena y ajustar cámara
     this.adjustCameraToFitScene();
@@ -251,11 +321,30 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     this.camera.lookAt(center);
   }
 
-  private createHand(color: number, handType: 'right' | 'left'): THREE.Group {
+  private createRightHand(
+    initialFrame: ExperimentViewData,
+  ): Nullable<THREE.Group> {
+    const { rightHandPos, rightHandRot } = initialFrame;
+    if (!rightHandPos || !rightHandRot) return null;
+
+    return this.createHand(0xff0000, rightHandPos, rightHandRot);
+  }
+
+  private createLeftHand(
+    initialFrame: ExperimentViewData,
+  ): Nullable<THREE.Group> {
+    const { leftHandPos, leftHandRot } = initialFrame;
+    if (!leftHandPos || !leftHandRot) return null;
+
+    return this.createHand(0x0000ff, leftHandPos, leftHandRot);
+  }
+
+  private createHand(
+    color: number,
+    position: XYZCoords,
+    rotation: PYRCoords,
+  ): THREE.Group {
     const hand = new THREE.Group();
-    const experimentData = this.experimentData();
-    const initialFrame = experimentData?.at(0);
-    if (!initialFrame) return hand;
 
     // Crear geometría de la mano - tamaño realista en centímetros
     const palmGeometry = new THREE.BoxGeometry(8, 1.5, 12); // 8cm x 1.5cm x 12cm
@@ -274,30 +363,17 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
       hand.add(finger);
     }
 
-    const { rightHandPos, leftHandPos, rightHandRot, leftHandRot } =
-      initialFrame;
-    const posData = handType === 'right' ? rightHandPos : leftHandPos;
-    const rotData = handType === 'right' ? rightHandRot : leftHandRot;
-    if (!posData || !rotData) return hand;
+    const { x, y, z } = position;
+    const { pitch, yaw, roll } = rotation;
 
-    const { x, y, z } = parseCoords(posData);
-    const { p, y: ry, r } = parseCoords(rotData);
-
-    hand.rotation.set(
-      THREE.MathUtils.degToRad(p),
-      THREE.MathUtils.degToRad(ry),
-      THREE.MathUtils.degToRad(r),
-    );
+    hand.rotation.set(pitch, yaw, roll);
     hand.position.set(x, y, z);
-
     return hand;
   }
 
-  private createHead(): THREE.Group {
+  private createHead(initialFrame: ExperimentViewData): THREE.Group {
     const head = new THREE.Group();
-    const initialFrame = this.experimentData()?.at(0);
-    const { headPos, headRot } = initialFrame || {};
-    if (!headPos || !headRot) return head;
+    const { headPos, headRot } = initialFrame;
 
     // Cabeza de tamaño realista (aprox 20cm de diámetro)
     const headGeometry = new THREE.SphereGeometry(10); // 10cm radio = 20cm diámetro
@@ -317,278 +393,52 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     rightEye.position.set(3, 2, -8);
     head.add(rightEye);
 
-    // Aplicar posición y rotación SIN escalado
-    const { x, y, z } = parseCoords(headPos);
-    const { p, y: ry, r } = parseCoords(headRot);
+    const { x, y, z } = headPos;
+    const { pitch, yaw, roll } = headRot;
 
-    head.rotation.set(
-      THREE.MathUtils.degToRad(p),
-      THREE.MathUtils.degToRad(ry),
-      THREE.MathUtils.degToRad(r),
-    );
+    head.rotation.set(pitch, yaw, roll);
     head.position.set(x, y, z);
 
     return head;
   }
 
-  private createExperimentalObjects(): void {
-    const experimentData = this.experimentData();
-    if (!experimentData.length) return;
+  private createObjects(experimentObjects: Nullable<ExperimentObject[]>): void {
+    if (!experimentObjects?.length) return;
 
-    // Obtener todas las posiciones únicas donde se colocaron objetos
-    const objects = this.extractExperimentObjects(experimentData);
-
-    Object.entries(objects).forEach(([name, position], index) => {
-      const object = this.createObject(position, index);
-      object.name = name;
-      this.objects.push(object);
-      this.scene.add(object);
+    experimentObjects.forEach((object, index) => {
+      const newObject = createObject(object, index);
+      this.objects.push(newObject);
+      this.scene.add(newObject);
     });
   }
 
-  private extractExperimentObjects(
-    experimentData: ExperimentData[],
-  ): Record<string, THREE.Vector3> {
-    const framesWithObjects = experimentData.filter(
-      (frame) => !!frame.rightHandObject || !!frame.leftHandObject,
-    );
-
-    const objectsWithFirstPosition = framesWithObjects.reduce(
-      (acc, frame) => {
-        const object = frame.rightHandObject || frame.leftHandObject;
-        if (!object || !!acc[object]) return acc;
-
-        const handPos = this.getActiveHandPosition(frame);
-        acc[object] = handPos || new THREE.Vector3(0, 0, 0);
-        return acc;
-      },
-      {} as Record<string, THREE.Vector3>,
-    );
-
-    return objectsWithFirstPosition;
-  }
-
-  private getActiveHandPosition(frame: ExperimentData): THREE.Vector3 | null {
-    const { rightHandObject, rightHandPos, leftHandPos } = frame;
-    const positionData = rightHandObject ? rightHandPos : leftHandPos;
-
-    const { x, y, z } = parseCoords(positionData);
-    return new THREE.Vector3(x, y, z);
-  }
-
-  private getHandPositionRotation(
-    hand: 'right' | 'left',
-    frame: ExperimentData,
-  ): Nullable<{ position: THREE.Vector3; rotation: THREE.Vector3 }> {
-    const positionData =
-      hand === 'right' ? frame.rightHandPos : frame.leftHandPos;
-    const rotationData =
-      hand === 'right' ? frame.rightHandRot : frame.leftHandRot;
-    if (!positionData) return null;
-
-    const { x, y, z } = parseCoords(positionData);
-    const { p, y: ry, r } = parseCoords(rotationData);
-
-    return {
-      position: new THREE.Vector3(x, y, z),
-      rotation: new THREE.Vector3(
-        THREE.MathUtils.degToRad(p),
-        THREE.MathUtils.degToRad(ry),
-        THREE.MathUtils.degToRad(r),
-      ),
-    };
-  }
-
-  private createObject(position: THREE.Vector3, index: number): THREE.Mesh {
-    // Objetos de tamaño realista (5-10cm)
-    const objectGeometry = new THREE.BoxGeometry(8, 8, 8); // 8cm x 8cm x 8cm
-
-    const colors = [0x00ff00, 0xff0000, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff];
-    const color = colors[index % colors.length];
-
-    const objectMaterial = new THREE.MeshLambertMaterial({ color });
-    const object = new THREE.Mesh(objectGeometry, objectMaterial);
-
-    // NO escalar posición - usar coordenadas reales
-    object.position.copy(position);
-
-    object.userData = {
-      objectIndex: index,
-      originalPosition: position.clone(),
-    };
-
-    return object;
-  }
-
-  private updateExperimentState(time: number): void {
-    if (this.interpolateFrames()) return this.updateWithInterpolation(time);
-
-    const currentFrame = this.findFrameAtTime(time);
-    if (!currentFrame) return;
-
-    const { rightHandPos, leftHandPos, headPos } = currentFrame;
-    const { rightHandRot, leftHandRot, headRot } = currentFrame;
-    // Actualizar posiciones de manos
-    this.updateHandPosition(this.rightHand, rightHandPos, rightHandRot);
-    this.updateHandPosition(this.leftHand, leftHandPos, leftHandRot);
-
-    // Actualizar posición de cabeza
-    this.updateHeadPosition(headPos, headRot);
-
-    // Actualizar objetos manipulados
-    this.updateObjectInteractions(currentFrame);
-  }
-
-  private findFrameAtTime(time: number): Nullable<ExperimentData> {
-    const experimentData = this.experimentData();
-    if (!experimentData.length) return null;
-
-    const closestFrame =
-      experimentData.find((frame) => {
-        const frameTime = parseTimeToMs(frame.time);
-        return Math.abs(frameTime - time) < 150;
-      }) ?? null;
-    if (!closestFrame) return null;
-
-    const index = experimentData.indexOf(closestFrame);
-    this.currentFrameIndex.set(index);
-    return closestFrame;
-  }
-
-  private updateHandPosition(
-    hand: THREE.Group,
-    positionData: string,
-    rotationData: string,
+  private updateObjectCoords(
+    object: Nullable<string>,
+    position: Nullable<XYZCoords>,
+    rotation: Nullable<PYRCoords>,
   ): void {
-    const { x, y, z } = parseCoords(positionData);
-    const { p, y: ry, r } = parseCoords(rotationData);
-    hand.rotation.set(
-      THREE.MathUtils.degToRad(p),
-      THREE.MathUtils.degToRad(ry),
-      THREE.MathUtils.degToRad(r),
-    );
-    hand.position.set(x, y, z);
+    const foundObject = this.objects.find(({ name }) => name === object);
+    if (!object || !foundObject || !position || !rotation) return;
+
+    this.setObjectCoords(foundObject, position, rotation);
   }
 
-  private updateHeadPosition(positionData: string, rotationData: string): void {
-    const { x, y, z } = parseCoords(positionData);
-    const { p, y: ry, r } = parseCoords(rotationData);
-    this.head.rotation.set(
-      THREE.MathUtils.degToRad(p),
-      THREE.MathUtils.degToRad(ry),
-      THREE.MathUtils.degToRad(r),
-    );
-    this.head.position.set(x, y, z);
-  }
-
-  private updateObjectInteractions(frame: ExperimentData): void {
-    const rightHandObject = frame.rightHandObject;
-    const leftHandObject = frame.leftHandObject;
-    const rightHandPosition = this.getHandPositionRotation('right', frame);
-    const leftHandPosition = this.getHandPositionRotation('left', frame);
-
-    this.updateObjectPosition(rightHandObject, rightHandPosition);
-    this.updateObjectPosition(leftHandObject, leftHandPosition);
-  }
-
-  private updateObjectPosition(
-    handObject: Nullable<string>,
-    positionRotation: Nullable<{
-      position: THREE.Vector3;
-      rotation: THREE.Vector3;
-    }>,
-  ): void {
-    if (!handObject || !positionRotation) return;
-
-    // Buscar el objeto en la escena
-    const object = this.objects.find(({ name }) => name === handObject);
-    if (!object) return;
-
-    // Actualizar posición del objeto
-    const { position, rotation } = positionRotation;
-    object.rotation.set(rotation.x, rotation.y, rotation.z);
-    object.position.copy(position);
-  }
-
-  private animate(): void {
-    this.animationId = requestAnimationFrame(() => this.animate());
-
-    if (this.isPlaying()) {
-      const currentTime = Date.now() - this.startTime();
-      if (currentTime > this.totalTime()) return;
-
-      this.currentTime.set(currentTime);
-      this.updateExperimentState(this.currentTime());
-    }
-
-    this.renderer.render(this.scene, this.camera);
-  }
-
-  private populateExperimentData$(): Observable<Nullable<ExperimentData[]>> {
-    const selectedExperiment =
-      this.appStateService.getValue('selectedExperiment')();
-    if (!selectedExperiment) return of(null);
-
-    return this.experimentApiService.getExperimentData(selectedExperiment).pipe(
-      takeUntilDestroyed(),
-      tap((experiment) => this.experimentData.set(experiment)),
-      tap((experimentData) => {
-        if (!experimentData.length) return;
-        const totalTime = parseTimeToMs(experimentData.at(-1)?.time ?? '');
-        this.totalTime.set(totalTime);
-        this.totalFrames.set(experimentData.length);
-        this.createExperimentObjects();
-      }),
-    );
-  }
-
-  private updateWithInterpolation(time: number): void {
-    const { currentFrame, nextFrame, t } =
-      this.findFrameWithInterpolation(time);
-    if (!currentFrame) return;
-
-    // Interpolar manos
-    this.interpolateHandPosition(
-      this.rightHand,
-      currentFrame,
-      nextFrame,
-      t,
-      'right',
-    );
-    this.interpolateHandPosition(
-      this.leftHand,
-      currentFrame,
-      nextFrame,
-      t,
-      'left',
-    );
-
-    // Interpolar cabeza
-    this.interpolateHeadPosition(currentFrame, nextFrame, t);
-
-    // Interpolar objetos
-    this.interpolateObjectInteractions(currentFrame, nextFrame, t);
-  }
-
-  private findFrameWithInterpolation(time: number): {
-    currentFrame: ExperimentData | null;
-    nextFrame: ExperimentData | null;
-    t: number; // Factor de interpolación (0-1)
-  } {
+  private populateFrameInfo(time: number): FrameInfo {
     const experimentData = this.experimentData();
-    if (!experimentData.length)
-      return { currentFrame: null, nextFrame: null, t: 0 };
-
-    // Encontrar el frame actual y el siguiente
-    let currentFrame: ExperimentData | null = null;
-    let nextFrame: ExperimentData | null = null;
-    let currentIndex = -1;
+    let currentFrame: Nullable<ExperimentViewData> = null;
+    let nextFrame: Nullable<ExperimentViewData> = null;
+    let currentIndex = 0;
 
     for (let i = 0; i < experimentData.length - 1; i++) {
-      const frameTime = parseTimeToMs(experimentData[i].time);
-      const nextFrameTime = parseTimeToMs(experimentData[i + 1].time);
+      const frameTime = experimentData[i].millisecond;
+      const nextFrameTime = experimentData[i + 1].millisecond;
 
       if (time >= frameTime && time <= nextFrameTime) {
+        currentFrame = experimentData[i];
+        nextFrame = experimentData[i + 1];
+        currentIndex = i;
+        break;
+      } else if (i === 0 && time < frameTime) {
         currentFrame = experimentData[i];
         nextFrame = experimentData[i + 1];
         currentIndex = i;
@@ -596,248 +446,241 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
       }
     }
 
-    // Si no encontramos un rango, usar el último frame
     if (!currentFrame) {
+      const lastIndex = experimentData.length - 1;
       currentFrame = experimentData[experimentData.length - 1];
-      this.currentFrameIndex.set(experimentData.length - 1);
-      return { currentFrame, nextFrame: null, t: 0 };
+      return {
+        index: lastIndex,
+        currentFrame: currentFrame,
+        nextFrame: null,
+        t: 0,
+      };
     }
 
-    this.currentFrameIndex.set(currentIndex);
-
-    // Calcular factor de interpolación
-    const currentTime = parseTimeToMs(currentFrame.time);
-    const nextTime = nextFrame ? parseTimeToMs(nextFrame.time) : currentTime;
+    const currentTime = currentFrame.millisecond;
+    const nextTime = nextFrame ? nextFrame.millisecond : currentTime;
     const t =
       nextTime > currentTime
         ? (time - currentTime) / (nextTime - currentTime)
         : 0;
 
-    return { currentFrame, nextFrame, t: Math.max(0, Math.min(1, t)) };
+    return {
+      index: currentIndex,
+      currentFrame: currentFrame,
+      nextFrame,
+      t: Math.max(0, Math.min(1, t)),
+    };
   }
 
-  private interpolateHandPosition(
-    hand: THREE.Group,
-    currentFrame: ExperimentData,
-    nextFrame: ExperimentData | null,
-    t: number,
-    handType: 'right' | 'left',
+  private interpolateRightHand(frameInfo: Nullable<FrameInfo>): void {
+    const { currentFrame, nextFrame, t } = frameInfo ?? {};
+    if (!currentFrame) return;
+    const { rightHandPos, rightHandRot } = currentFrame;
+    const { rightHandPos: nextPos, rightHandRot: nextRot } = nextFrame ?? {};
+
+    this.interpolateObject(
+      this.rightHand,
+      rightHandPos,
+      rightHandRot,
+      nextPos,
+      nextRot,
+      t,
+    );
+  }
+
+  private interpolateLeftHand(frameInfo: Nullable<FrameInfo>): void {
+    const { currentFrame, nextFrame, t } = frameInfo ?? {};
+    if (!currentFrame) return;
+
+    const { leftHandPos, leftHandRot } = currentFrame;
+    const { leftHandPos: nextPos, leftHandRot: nextRot } = nextFrame ?? {};
+
+    this.interpolateObject(
+      this.leftHand,
+      leftHandPos,
+      leftHandRot,
+      nextPos,
+      nextRot,
+      t,
+    );
+  }
+
+  private interpolateHeadPosition(frameInfo: Nullable<FrameInfo>): void {
+    const { currentFrame, nextFrame, t } = frameInfo ?? {};
+    if (!currentFrame) return;
+
+    const { headPos, headRot } = currentFrame;
+    const { headPos: nextPos, headRot: nextRot } = nextFrame ?? {};
+    this.interpolateObject(this.head, headPos, headRot, nextPos, nextRot, t);
+  }
+
+  private interpolateRightHandObjectPosition(
+    frameInfo: Nullable<FrameInfo>,
   ): void {
-    const currentPosData =
-      handType === 'right'
-        ? currentFrame.rightHandPos
-        : currentFrame.leftHandPos;
-    const currentRotData =
-      handType === 'right'
-        ? currentFrame.rightHandRot
-        : currentFrame.leftHandRot;
+    const { currentFrame, nextFrame, t } = frameInfo ?? {};
+    if (!currentFrame) return;
+    const { rightHandObjectPos, rightHandObjectRot, rightHandObject } =
+      currentFrame;
+    const { rightHandObjectPos: nextPos, rightHandObjectRot: nextRot } =
+      nextFrame ?? {};
+    const object = this.objects.find(({ name }) => name === rightHandObject);
 
-    if (!currentPosData || !currentRotData) return;
-
-    const currentPos = parseCoords(currentPosData);
-    const currentRot = parseCoords(currentRotData);
-
-    if (!nextFrame || t === 0) {
-      // Sin interpolación, usar posición actual
-      hand.position.set(currentPos['x'], currentPos['y'], currentPos['z']);
-      hand.rotation.set(
-        THREE.MathUtils.degToRad(currentRot['p']),
-        THREE.MathUtils.degToRad(currentRot['y']),
-        THREE.MathUtils.degToRad(currentRot['r']),
-      );
+    if (
+      !rightHandObjectPos ||
+      !rightHandObjectRot ||
+      !nextPos ||
+      !nextRot ||
+      !object
+    )
       return;
-    }
 
-    const nextPosData =
-      handType === 'right' ? nextFrame.rightHandPos : nextFrame.leftHandPos;
-    const nextRotData =
-      handType === 'right' ? nextFrame.rightHandRot : nextFrame.leftHandRot;
-
-    if (!nextPosData || !nextRotData) return;
-
-    const nextPos = parseCoords(nextPosData);
-    const nextRot = parseCoords(nextRotData);
-
-    // Interpolar posición
-    const interpolatedPos = new THREE.Vector3(
-      THREE.MathUtils.lerp(currentPos['x'], nextPos['x'], t),
-      THREE.MathUtils.lerp(currentPos['y'], nextPos['y'], t),
-      THREE.MathUtils.lerp(currentPos['z'], nextPos['z'], t),
+    this.interpolateObject(
+      object,
+      rightHandObjectPos,
+      rightHandObjectRot,
+      nextPos,
+      nextRot,
+      t,
     );
-
-    // Interpolar rotación (cuidado con los ángulos)
-    const interpolatedRot = new THREE.Vector3(
-      this.lerpAngle(
-        THREE.MathUtils.degToRad(currentRot['p']),
-        THREE.MathUtils.degToRad(nextRot['p']),
-        t,
-      ),
-      this.lerpAngle(
-        THREE.MathUtils.degToRad(currentRot['y']),
-        THREE.MathUtils.degToRad(nextRot['y']),
-        t,
-      ),
-      this.lerpAngle(
-        THREE.MathUtils.degToRad(currentRot['r']),
-        THREE.MathUtils.degToRad(nextRot['r']),
-        t,
-      ),
-    );
-
-    hand.position.copy(interpolatedPos);
-    hand.rotation.set(interpolatedRot.x, interpolatedRot.y, interpolatedRot.z);
   }
 
-  private interpolateHeadPosition(
-    currentFrame: ExperimentData,
-    nextFrame: ExperimentData | null,
-    t: number,
+  private interpolateLeftHandObjectPosition(
+    frameInfo: Nullable<FrameInfo>,
   ): void {
-    if (!currentFrame.headPos || !currentFrame.headRot) return;
+    const { currentFrame, nextFrame, t } = frameInfo ?? {};
+    if (!currentFrame) return;
+    const { leftHandObjectPos, leftHandObjectRot, leftHandObject } =
+      currentFrame;
+    const { leftHandObjectPos: nextPos, leftHandObjectRot: nextRot } =
+      nextFrame ?? {};
+    const object = this.objects.find(({ name }) => name === leftHandObject);
 
-    const currentPos = parseCoords(currentFrame.headPos);
-    const currentRot = parseCoords(currentFrame.headRot);
-
-    if (!nextFrame || t === 0 || !nextFrame.headPos || !nextFrame.headRot) {
-      this.head.position.set(currentPos['x'], currentPos['y'], currentPos['z']);
-      this.head.rotation.set(
-        THREE.MathUtils.degToRad(currentRot['p']),
-        THREE.MathUtils.degToRad(currentRot['y']),
-        THREE.MathUtils.degToRad(currentRot['r']),
-      );
+    if (
+      !leftHandObjectPos ||
+      !leftHandObjectRot ||
+      !nextPos ||
+      !nextRot ||
+      !object
+    )
       return;
-    }
 
-    const nextPos = parseCoords(nextFrame.headPos);
-    const nextRot = parseCoords(nextFrame.headRot);
-
-    // Interpolar posición
-    const interpolatedPos = new THREE.Vector3(
-      THREE.MathUtils.lerp(currentPos['x'], nextPos['x'], t),
-      THREE.MathUtils.lerp(currentPos['y'], nextPos['y'], t),
-      THREE.MathUtils.lerp(currentPos['z'], nextPos['z'], t),
-    );
-
-    // Interpolar rotación
-    const interpolatedRot = new THREE.Vector3(
-      this.lerpAngle(
-        THREE.MathUtils.degToRad(currentRot['p']),
-        THREE.MathUtils.degToRad(nextRot['p']),
-        t,
-      ),
-      this.lerpAngle(
-        THREE.MathUtils.degToRad(currentRot['y']),
-        THREE.MathUtils.degToRad(nextRot['y']),
-        t,
-      ),
-      this.lerpAngle(
-        THREE.MathUtils.degToRad(currentRot['r']),
-        THREE.MathUtils.degToRad(nextRot['r']),
-        t,
-      ),
-    );
-
-    this.head.position.copy(interpolatedPos);
-    this.head.rotation.set(
-      interpolatedRot.x,
-      interpolatedRot.y,
-      interpolatedRot.z,
+    this.interpolateObject(
+      object,
+      leftHandObjectPos,
+      leftHandObjectRot,
+      nextPos,
+      nextRot,
+      t,
     );
   }
 
-  private interpolateObjectInteractions(
-    currentFrame: ExperimentData,
-    nextFrame: ExperimentData | null,
-    t: number,
+  private interpolateObject(
+    hand: THREE.Object3D,
+    handPos: XYZCoords,
+    handRot: PYRCoords,
+    nextHandPos: XYZCoords | undefined,
+    nextHandRot: PYRCoords | undefined,
+    t?: number,
   ): void {
-    // Interpolar objetos de la mano derecha
-    if (currentFrame.rightHandObject) {
-      this.interpolateObjectPosition(currentFrame, nextFrame, t, 'right');
-    }
+    if (!handPos || !handRot) return;
 
-    // Interpolar objetos de la mano izquierda
-    if (currentFrame.leftHandObject) {
-      this.interpolateObjectPosition(currentFrame, nextFrame, t, 'left');
-    }
+    if (!nextHandPos || !nextHandRot || !t)
+      return this.setObjectCoords(hand, handPos, handRot);
+
+    const interpolatedPos = interpolatePosition(handPos, nextHandPos, t);
+    const interpolatedRot = interpolateRotation(handRot, nextHandRot, t);
+    this.setObjectCoords(hand, interpolatedPos, interpolatedRot);
   }
 
-  private interpolateObjectPosition(
-    currentFrame: ExperimentData,
-    nextFrame: ExperimentData | null,
-    t: number,
-    hand: 'right' | 'left',
+  private setObjectCoords(
+    object: THREE.Object3D,
+    coords: XYZCoords,
+    pyrCoords: PYRCoords,
   ): void {
-    const handObject =
-      hand === 'right'
-        ? currentFrame.rightHandObject
-        : currentFrame.leftHandObject;
-    if (!handObject) return;
+    if (!object || !coords || !pyrCoords) return;
+    const { x, y, z } = coords;
+    const { pitch, yaw, roll } = pyrCoords;
 
-    const object = this.objects.find((obj) => obj.name === handObject);
-    if (!object) return;
+    object.rotation.set(pitch, yaw, roll);
+    object.position.set(x, y, z);
+  }
 
-    const currentHandPos = this.getHandPositionRotation(hand, currentFrame);
-    if (!currentHandPos) return;
+  private updateHandsEffect(): void {
+    effect(() => {
+      const frameInfo = this.frameInfo();
+      if (untracked(() => this.interpolateFrames())) {
+        this.interpolateRightHand(frameInfo);
+        this.interpolateLeftHand(frameInfo);
+        return;
+      }
 
-    if (!nextFrame || t === 0) {
-      object.position.copy(currentHandPos.position);
-      object.rotation.set(
-        currentHandPos.rotation.x,
-        currentHandPos.rotation.y,
-        currentHandPos.rotation.z,
+      const { currentFrame } = frameInfo ?? {};
+      if (!currentFrame) return;
+
+      const { rightHandPos, leftHandPos, rightHandRot, leftHandRot } =
+        currentFrame;
+
+      this.setObjectCoords(this.rightHand, rightHandPos, rightHandRot);
+      this.setObjectCoords(this.leftHand, leftHandPos, leftHandRot);
+    });
+  }
+
+  private updateHeadEffect(): void {
+    effect(() => {
+      const frameInfo = this.frameInfo();
+      if (untracked(() => this.interpolateFrames()))
+        return this.interpolateHeadPosition(frameInfo);
+
+      const { currentFrame } = frameInfo ?? {};
+      if (!currentFrame) return;
+
+      const { headPos, headRot } = currentFrame;
+      return this.setObjectCoords(this.head, headPos, headRot);
+    });
+  }
+
+  private updateObjectsEffect(): void {
+    effect(() => {
+      const frameInfo = this.frameInfo();
+      if (untracked(() => this.interpolateFrames())) {
+        this.interpolateRightHandObjectPosition(frameInfo);
+        this.interpolateLeftHandObjectPosition(frameInfo);
+        return;
+      }
+
+      const { currentFrame } = frameInfo ?? {};
+      if (!currentFrame) return;
+
+      const { rightHandObject, leftHandObject } = currentFrame;
+      const { rightHandObjectPos, leftHandObjectPos } = currentFrame;
+      const { rightHandObjectRot, leftHandObjectRot } = currentFrame;
+
+      this.updateObjectCoords(
+        rightHandObject,
+        rightHandObjectPos,
+        rightHandObjectRot,
       );
-      return;
-    }
-
-    const nextHandPos = this.getHandPositionRotation(hand, nextFrame);
-    if (!nextHandPos) return;
-
-    // Interpolar posición del objeto
-    const interpolatedPos = new THREE.Vector3(
-      THREE.MathUtils.lerp(
-        currentHandPos.position.x,
-        nextHandPos.position.x,
-        t,
-      ),
-      THREE.MathUtils.lerp(
-        currentHandPos.position.y,
-        nextHandPos.position.y,
-        t,
-      ),
-      THREE.MathUtils.lerp(
-        currentHandPos.position.z,
-        nextHandPos.position.z,
-        t,
-      ),
-    );
-
-    // Interpolar rotación del objeto
-    const interpolatedRot = new THREE.Vector3(
-      this.lerpAngle(currentHandPos.rotation.x, nextHandPos.rotation.x, t),
-      this.lerpAngle(currentHandPos.rotation.y, nextHandPos.rotation.y, t),
-      this.lerpAngle(currentHandPos.rotation.z, nextHandPos.rotation.z, t),
-    );
-
-    object.position.copy(interpolatedPos);
-    object.rotation.set(
-      interpolatedRot.x,
-      interpolatedRot.y,
-      interpolatedRot.z,
-    );
+      this.updateObjectCoords(
+        leftHandObject,
+        leftHandObjectPos,
+        leftHandObjectRot,
+      );
+    });
   }
 
-  private lerpAngle(a: number, b: number, t: number): number {
-    // Convertir ángulos a vectores unitarios
-    const x1 = Math.cos(a);
-    const y1 = Math.sin(a);
-    const x2 = Math.cos(b);
-    const y2 = Math.sin(b);
+  private populateExperimentViewInfo$(): Observable<
+    Nullable<ExperimentViewInfoGetResponse>
+  > {
+    const selectedExperiment =
+      this.appStateService.getValue('selectedExperiment')();
+    if (!selectedExperiment) return of(null);
 
-    // Interpolar los vectores
-    const x = THREE.MathUtils.lerp(x1, x2, t);
-    const y = THREE.MathUtils.lerp(y1, y2, t);
-
-    // Convertir de vuelta a ángulo
-    return Math.atan2(y, x);
+    return this.experimentApiService
+      .getExperimentViewInfo(selectedExperiment)
+      .pipe(
+        take(1),
+        tap((experiment) => this.createExperimentObjects(experiment)),
+        tap(this.experimentView.set),
+      );
   }
 }

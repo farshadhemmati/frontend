@@ -52,12 +52,4 @@ export class ExperimentApiFacadeService extends ExperimentApiService {
       })),
     );
   }
-
-  getExperimentData(
-    experimentID: ExperimentInfo['id'],
-  ): Observable<ExperimentData[]> {
-    return this.getExperimentById(experimentID).pipe(
-      map(({ experimentData }) => experimentData),
-    );
-  }
 }

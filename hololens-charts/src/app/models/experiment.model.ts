@@ -1,3 +1,5 @@
+import { PYRCoords, XYZCoords } from './coords.model';
+import { ExperimentObject } from './experiment-object.model';
 import { Nullable } from './nullable.model';
 import { TableData } from './table.model';
 
@@ -11,10 +13,23 @@ export interface ExperimentInfo {
   updatedAt: string;
 }
 
-export interface ExperimentData {
+interface ExperimentExtendedInfo {
   id: ExperimentInfo['id'];
+  fileName: ExperimentInfo['fileName'];
   createdAt: ExperimentInfo['createdAt'];
   updatedAt: ExperimentInfo['updatedAt'];
+  experimentData: ExperimentData[];
+}
+
+export interface ExperimentViewInfo {
+  id: ExperimentInfo['id'];
+  fileName: ExperimentInfo['fileName'];
+  totalTime: number;
+  objects: ExperimentObject[];
+  experimentData: ExperimentViewData[];
+}
+
+export interface ExperimentData {
   rightHandObject: Nullable<string>;
   leftHandObject: Nullable<string>;
   rightHandPos: string;
@@ -30,12 +45,21 @@ export interface ExperimentData {
   time: string;
 }
 
-export interface ExperimentExtendedInfo {
-  id: ExperimentInfo['id'];
-  fileName: ExperimentInfo['fileName'];
-  createdAt: ExperimentInfo['createdAt'];
-  updatedAt: ExperimentInfo['updatedAt'];
-  experimentData: ExperimentData[];
+export interface ExperimentViewData
+  extends Pick<ExperimentData, 'time' | 'objectPut' | 'totalErrors'> {
+  millisecond: number;
+  rightHandObject: Nullable<string>;
+  leftHandObject: Nullable<string>;
+  rightHandPos: XYZCoords;
+  rightHandObjectPos: Nullable<XYZCoords>;
+  leftHandPos: XYZCoords;
+  leftHandObjectPos: Nullable<XYZCoords>;
+  headPos: XYZCoords;
+  rightHandRot: PYRCoords;
+  rightHandObjectRot: Nullable<PYRCoords>;
+  leftHandRot: PYRCoords;
+  leftHandObjectRot: Nullable<PYRCoords>;
+  headRot: PYRCoords;
 }
 
 interface CsvUploadResponse {
@@ -48,6 +72,7 @@ type CsvTableData = TableData<string>;
 
 // Response from the server
 export type ExperimentInfoGetResponse = ExperimentInfo[];
-export type CsvTableDataResponse = CsvTableData;
+export type CsvTableDataGetResponse = CsvTableData;
 export type CsvUploadPostResponse = CsvUploadResponse;
-export type ExperimentExtendedInfoResponse = ExperimentExtendedInfo;
+export type ExperimentExtendedInfoGetResponse = ExperimentExtendedInfo;
+export type ExperimentViewInfoGetResponse = ExperimentViewInfo;
