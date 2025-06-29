@@ -7,7 +7,7 @@ import { ButtonComponent } from '@app/components/button/button.component';
 import { HeaderComponent } from '@app/components/header/header.component';
 import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentInfo } from '@app/models/experiment.model';
-import { ExperimentApiFacadeService } from '@app/services/experiment-api-facade.service';
+import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
 
 @Component({

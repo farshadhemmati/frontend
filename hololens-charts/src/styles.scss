@@ -206,6 +206,22 @@ mat-sidenav {
   }
 }
 
+.chart-card {
+  background-color: #ffffff;
+  padding: 2rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+
+.text-small {
+  font-size: 14px;
+}
+
+.details-page {
+  display: grid;
+  justify-content: center;
+}
+
 canvas {
   border: 1px solid #ddd;
   border-radius: 8px;
@@ -259,6 +275,7 @@ header {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
   height: 6vh;
   max-height: 6vh;
+  margin-bottom: 5px;
 
   > div:first-child {
     display: flex;

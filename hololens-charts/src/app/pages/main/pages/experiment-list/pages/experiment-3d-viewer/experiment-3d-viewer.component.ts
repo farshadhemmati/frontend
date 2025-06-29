@@ -26,7 +26,7 @@ import {
 } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
 import { FormatTimePipe } from '@app/pipes/format-time/format-time.pipe';
-import { ExperimentApiFacadeService } from '@app/services/experiment-api-facade.service';
+import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
 import { createObject } from '@app/utils/3d-view.utils';
 import {

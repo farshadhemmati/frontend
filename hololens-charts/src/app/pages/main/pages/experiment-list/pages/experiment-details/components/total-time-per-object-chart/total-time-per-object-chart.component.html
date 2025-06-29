@@ -1,0 +1,13 @@
+@if (totalItemsPerObject$() | async; as info) {
+  <apx-chart
+    [series]="prueba"
+    [colors]="info.colors"
+    [chart]="chartOptions.chart"
+    [xaxis]="chartOptions.xaxis"
+    [yaxis]="chartOptions.yaxis"
+    [plotOptions]="chartOptions.plotOptions"
+    [tooltip]="chartOptions.tooltip"
+    [legend]="chartOptions.legend"
+    [dataLabels]="chartOptions.dataLabels"
+    [grid]="chartOptions.grid" />
+}

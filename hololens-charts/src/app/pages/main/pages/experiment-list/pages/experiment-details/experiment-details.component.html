@@ -1,27 +1,34 @@
 <article>
   <app-header title="Detalles del Experimento" />
 
-  <app-table [tableData]="experimentInfo$ | async">
-    <ng-template
-      appCustomTableCell
-      field="rightHandObject"
-      let-cellData="cellData">
-      @if (!cellData) {
-        Ninguno
-      } @else {
-        {{ cellData }}
-      }
-    </ng-template>
+  <div class="details-page">
+    <section class="chart-card">
+      <h3 class="text-small">Tiempo total de cada objeto</h3>
+      <app-total-time-per-object-chart [experimentID]="experimentID()" />
+    </section>
 
-    <ng-template
-      appCustomTableCell
-      field="leftHandObject"
-      let-cellData="cellData">
-      @if (!cellData) {
-        Ninguno
-      } @else {
-        {{ cellData }}
-      }
-    </ng-template>
-  </app-table>
+    <app-table [tableData]="experimentInfo$ | async">
+      <ng-template
+        appCustomTableCell
+        field="rightHandObject"
+        let-cellData="cellData">
+        @if (!cellData) {
+          Ninguno
+        } @else {
+          {{ cellData }}
+        }
+      </ng-template>
+
+      <ng-template
+        appCustomTableCell
+        field="leftHandObject"
+        let-cellData="cellData">
+        @if (!cellData) {
+          Ninguno
+        } @else {
+          {{ cellData }}
+        }
+      </ng-template>
+    </app-table>
+  </div>
 </article>

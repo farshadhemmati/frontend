@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_ROUTES } from '@app/constants/api-routes';
+import { HistogramSerie } from '@app/models/chart.model';
 import {
   CsvUploadPostResponse,
   ExperimentExtendedInfoGetResponse,
@@ -9,7 +10,7 @@ import {
   ExperimentViewInfo,
 } from '@app/models/experiment.model';
 import { Observable, tap } from 'rxjs';
-import { SnackbarService } from './snackbar.service';
+import { SnackbarService } from '../snackbar.service';
 
 @Injectable({
   providedIn: 'root',
@@ -37,6 +38,12 @@ export class ExperimentApiService {
   ): Observable<ExperimentViewInfo> {
     return this.http.get<ExperimentViewInfo>(
       API_ROUTES.experiments.id.view(id),
+    );
+  }
+
+  getTotalTimePerObject(id: ExperimentInfo['id']): Observable<HistogramSerie> {
+    return this.http.get<HistogramSerie>(
+      API_ROUTES.experiments.id.totalTimePerObject(id),
     );
   }
 

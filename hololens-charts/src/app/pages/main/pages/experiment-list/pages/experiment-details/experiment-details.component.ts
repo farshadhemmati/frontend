@@ -8,9 +8,10 @@ import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentData } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
 import { TableData } from '@app/models/table.model';
-import { ExperimentApiFacadeService } from '@app/services/experiment-api-facade.service';
+import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
 import { Observable, of } from 'rxjs';
+import { TotalTimePerObjectChartComponent } from './components/total-time-per-object-chart/total-time-per-object-chart.component';
 
 @Component({
   selector: 'app-experiment-details',
@@ -20,6 +21,7 @@ import { Observable, of } from 'rxjs';
     CustomCellDirective,
     TableComponent,
     HeaderComponent,
+    TotalTimePerObjectChartComponent,
   ],
   templateUrl: './experiment-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,8 @@ export class ExperimentDetailsComponent {
   private readonly experimentApiService = inject(ExperimentApiFacadeService);
   private readonly appStateService = inject(AppStateService);
 
+  protected readonly experimentID =
+    this.appStateService.getValue('selectedExperiment');
   protected experimentInfo$ = this.populateExperimentInfo$();
 
   private populateExperimentInfo$(): Observable<

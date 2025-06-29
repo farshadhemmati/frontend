@@ -26,7 +26,9 @@
       "@app/*": ["./hololens-charts/src/app/*"],
       "@components/*": ["./hololens-charts/src/app/components/*"],
       "@models/*": ["./hololens-charts/src/app/models/*"],
-      "@utils/*": ["./hololens-charts/src/app/utils/*"]
+      "@utils/*": ["./hololens-charts/src/app/utils/*"],
+      "@constants/*": ["./hololens-charts/src/app/constants/*"],
+      "@pipes/*": ["./hololens-charts/src/app/pipes/*"]
     }
   },
   "angularCompilerOptions": {

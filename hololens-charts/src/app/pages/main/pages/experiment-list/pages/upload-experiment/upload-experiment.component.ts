@@ -8,7 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '@app/components/header/header.component';
 import { InputFileComponent } from '@app/components/input-file/input-file.component';
 import { Nullable } from '@app/models/nullable.model';
-import { ExperimentApiService } from '@app/services/experiment-api.service';
+import { ExperimentApiService } from '@app/services/api/experiment-api.service';
 import { finalize } from 'rxjs';
 
 @Component({
