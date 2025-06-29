@@ -6,6 +6,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { ChartResizePatchDirective } from '@app/directives/resize-chart.directive';
 import { HistogramSerie } from '@app/models/chart.model';
 import { ExperimentInfo } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
@@ -16,7 +17,7 @@ import { CHART_OPTIONS } from './total-time-per-object-chart.config';
 
 @Component({
   selector: 'app-total-time-per-object-chart',
-  imports: [NgApexchartsModule, AsyncPipe],
+  imports: [NgApexchartsModule, AsyncPipe, ChartResizePatchDirective],
   templateUrl: './total-time-per-object-chart.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

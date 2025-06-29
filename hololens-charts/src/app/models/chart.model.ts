@@ -1,7 +1,6 @@
 interface ChartSerie<T> {
   data: T[];
   name: string;
-  type: 'line' | 'bar' | 'area' | 'scatter';
 }
 
 interface SerieWithColors<T> {
@@ -17,4 +16,9 @@ export type HistogramSerie = SerieWithColors<{
 export type TimelineSerie = SerieWithColors<{
   x: number;
   y: [number, number];
+}>;
+
+export type SuccessesAndErrors = SerieWithColors<{
+  x: number;
+  y: number;
 }>;

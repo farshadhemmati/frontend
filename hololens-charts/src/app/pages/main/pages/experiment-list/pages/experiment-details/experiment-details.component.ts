@@ -12,6 +12,7 @@ import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-fac
 import { AppStateService } from '@app/state-management/app-state.service';
 import { Observable, of } from 'rxjs';
 import { ObjectsInHandChartComponent } from './components/objects-in-hand-chart/objects-in-hand-chart.component';
+import { SuccessesAndErrorsChartComponent } from './components/successes-and-errors-chart/successes-and-errors-chart.component';
 import { TotalTimePerObjectChartComponent } from './components/total-time-per-object-chart/total-time-per-object-chart.component';
 
 @Component({
@@ -24,6 +25,7 @@ import { TotalTimePerObjectChartComponent } from './components/total-time-per-ob
     HeaderComponent,
     ObjectsInHandChartComponent,
     TotalTimePerObjectChartComponent,
+    SuccessesAndErrorsChartComponent,
   ],
   templateUrl: './experiment-details.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

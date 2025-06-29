@@ -10,28 +10,30 @@
     </ng-content>
   </app-header>
 
-  <app-table [tableData]="tableData$ | async">
-    <ng-template
-      #actionsTemplate
-      let-element>
-      <app-button
-        icon="insert_chart"
-        [isIconButton]="true"
-        title="Ver detalles"
-        (click)="goToDetailsPage(element.id)" />
-      <app-button
-        icon="3d_rotation"
-        [isIconButton]="true"
-        title="Recreación 3D"
-        (click)="goTo3DViewerPage(element.id)" />
-    </ng-template>
+  <div class="flex justify-center">
+    <app-table [tableData]="tableData$ | async">
+      <ng-template
+        #actionsTemplate
+        let-element>
+        <app-button
+          icon="insert_chart"
+          [isIconButton]="true"
+          title="Ver detalles"
+          (click)="goToDetailsPage(element.id)" />
+        <app-button
+          icon="3d_rotation"
+          [isIconButton]="true"
+          title="Recreación 3D"
+          (click)="goTo3DViewerPage(element.id)" />
+      </ng-template>
 
-    <ng-template #emptyStateTemplate>
-      No hay datos, vaya subida de datos para comenzar.
-      <app-button
-        label="Subida de datos"
-        color="accent"
-        routerLink="../upload-experiment" />
-    </ng-template>
-  </app-table>
+      <ng-template #emptyStateTemplate>
+        No hay datos, vaya subida de datos para comenzar.
+        <app-button
+          label="Subida de datos"
+          color="accent"
+          routerLink="../upload-experiment" />
+      </ng-template>
+    </app-table>
+  </div>
 </article>

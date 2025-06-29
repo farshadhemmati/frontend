@@ -6,6 +6,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { ChartResizePatchDirective } from '@app/directives/resize-chart.directive';
 import { TimelineSerie } from '@app/models/chart.model';
 import { ExperimentInfo } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
@@ -16,7 +17,7 @@ import { CHART_OPTIONS } from './objects-in-hand-chart.config';
 
 @Component({
   selector: 'app-objects-in-hand-chart',
-  imports: [NgApexchartsModule, AsyncPipe],
+  imports: [NgApexchartsModule, AsyncPipe, ChartResizePatchDirective],
   templateUrl: './objects-in-hand-chart.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

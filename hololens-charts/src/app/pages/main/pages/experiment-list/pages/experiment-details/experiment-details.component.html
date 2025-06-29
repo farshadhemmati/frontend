@@ -12,6 +12,13 @@
       <app-objects-in-hand-chart [experimentID]="experimentID()" />
     </section>
 
+    <section class="chart-card">
+      <h3 class="text-small">
+        Colocaciones correctas e incorrectas en el tiempo
+      </h3>
+      <app-successes-and-errors-chart [experimentID]="experimentID()" />
+    </section>
+
     <app-table [tableData]="experimentInfo$ | async">
       <ng-template
         appCustomTableCell

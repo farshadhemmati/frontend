@@ -1,0 +1,10 @@
+@if (successesAndErrors$() | async; as info) {
+  <apx-chart
+    [series]="info.data"
+    [colors]="info.colors"
+    [chart]="chartOptions.chart"
+    [xaxis]="chartOptions.xaxis"
+    [legend]="chartOptions.legend"
+    [grid]="chartOptions.grid"
+    [stroke]="chartOptions.stroke" />
+}

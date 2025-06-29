@@ -1,7 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_ROUTES } from '@app/constants/api-routes';
-import { HistogramSerie, TimelineSerie } from '@app/models/chart.model';
+import {
+  HistogramSerie,
+  SuccessesAndErrors,
+  TimelineSerie,
+} from '@app/models/chart.model';
 import {
   CsvUploadPostResponse,
   ExperimentExtendedInfoGetResponse,
@@ -50,6 +54,14 @@ export class ExperimentApiService {
   getHandObjectTimeline(id: ExperimentInfo['id']): Observable<TimelineSerie> {
     return this.http.get<TimelineSerie>(
       API_ROUTES.experiments.id.handObjectTimeline(id),
+    );
+  }
+
+  getSuccessesAndErrors(
+    id: ExperimentInfo['id'],
+  ): Observable<SuccessesAndErrors> {
+    return this.http.get<SuccessesAndErrors>(
+      API_ROUTES.experiments.id.successesErrors(id),
     );
   }
 
