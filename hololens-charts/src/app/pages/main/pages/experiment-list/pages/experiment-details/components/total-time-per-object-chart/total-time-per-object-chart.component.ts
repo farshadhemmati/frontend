@@ -11,7 +11,7 @@ import { ExperimentInfo } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
 import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { NgApexchartsModule } from 'ng-apexcharts';
-import { Observable, of, tap } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import { CHART_OPTIONS } from './total-time-per-object-chart.config';
 
 const prueba = [
@@ -60,8 +60,6 @@ export class TotalTimePerObjectChartComponent {
     const experimentID = this.experimentID();
     if (!experimentID) return of(null);
 
-    return this.experimentApiService
-      .getTotalTimePerObject(experimentID)
-      .pipe(tap((data) => console.log(data)));
+    return this.experimentApiService.getTotalTimePerObject(experimentID);
   }
 }
