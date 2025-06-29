@@ -1,0 +1,11 @@
+@if (handObjectTimeline$() | async; as info) {
+  <apx-chart
+    [series]="info.data"
+    [colors]="info.colors"
+    [chart]="chartOptions.chart"
+    [xaxis]="chartOptions.xaxis"
+    [plotOptions]="chartOptions.plotOptions"
+    [legend]="chartOptions.legend"
+    [dataLabels]="chartOptions.dataLabels"
+    [grid]="chartOptions.grid" />
+}

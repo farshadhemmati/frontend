@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_ROUTES } from '@app/constants/api-routes';
-import { HistogramSerie } from '@app/models/chart.model';
+import { HistogramSerie, TimelineSerie } from '@app/models/chart.model';
 import {
   CsvUploadPostResponse,
   ExperimentExtendedInfoGetResponse,
@@ -44,6 +44,12 @@ export class ExperimentApiService {
   getTotalTimePerObject(id: ExperimentInfo['id']): Observable<HistogramSerie> {
     return this.http.get<HistogramSerie>(
       API_ROUTES.experiments.id.totalTimePerObject(id),
+    );
+  }
+
+  getHandObjectTimeline(id: ExperimentInfo['id']): Observable<TimelineSerie> {
+    return this.http.get<TimelineSerie>(
+      API_ROUTES.experiments.id.handObjectTimeline(id),
     );
   }
 

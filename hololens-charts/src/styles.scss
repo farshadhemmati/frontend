@@ -22,7 +22,6 @@ mat-sidenav {
 .table-container {
   max-width: 800px;
   max-height: 600px;
-  margin: 20px auto;
   padding: 16px;
   border-radius: 8px;
   background-color: #ffffff;
@@ -220,6 +219,7 @@ mat-sidenav {
 .details-page {
   display: grid;
   justify-content: center;
+  gap: 8px;
 }
 
 canvas {

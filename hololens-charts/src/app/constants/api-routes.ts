@@ -14,6 +14,8 @@ export const API_ROUTES = {
       view: (id: number): string => `${experimentIdUrl(id)}/view`,
       totalTimePerObject: (id: number): string =>
         `${experimentIdUrl(id)}/total-time-per-object`,
+      handObjectTimeline: (id: number): string =>
+        `${experimentIdUrl(id)}/hand-object-timeline`,
     },
   },
 };

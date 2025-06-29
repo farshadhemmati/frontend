@@ -7,6 +7,11 @@
       <app-total-time-per-object-chart [experimentID]="experimentID()" />
     </section>
 
+    <section class="chart-card">
+      <h3 class="text-small">Línea temporal de los objetos en cada mano</h3>
+      <app-objects-in-hand-chart [experimentID]="experimentID()" />
+    </section>
+
     <app-table [tableData]="experimentInfo$ | async">
       <ng-template
         appCustomTableCell

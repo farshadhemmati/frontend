@@ -1,20 +1,38 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { HeaderComponent } from '@app/components/header/header.component';
-import { CustomCellDirective } from '@app/components/table/directives/custom-cell.directive.ts/custom-cell.directive';
-import { TableComponent } from '@app/components/table/table.component';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+} from '@angular/core';
+import { TimelineSerie } from '@app/models/chart.model';
+import { ExperimentInfo } from '@app/models/experiment.model';
+import { Nullable } from '@app/models/nullable.model';
+import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
+import { NgApexchartsModule } from 'ng-apexcharts';
+import { Observable, of } from 'rxjs';
+import { CHART_OPTIONS } from './objects-in-hand-chart.config';
 
 @Component({
   selector: 'app-objects-in-hand-chart',
-  imports: [
-    MatIconModule,
-    AsyncPipe,
-    CustomCellDirective,
-    TableComponent,
-    HeaderComponent,
-  ],
+  imports: [NgApexchartsModule, AsyncPipe],
   templateUrl: './objects-in-hand-chart.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ObjectsInHandChartComponent {}
+export class ObjectsInHandChartComponent {
+  private readonly experimentApiService = inject(ExperimentApiFacadeService);
+
+  protected readonly chartOptions = CHART_OPTIONS;
+  protected handObjectTimeline$ = computed(() =>
+    this.populateHandObjectTimeline$(),
+  );
+  experimentID = input<Nullable<ExperimentInfo['id']>>(null);
+
+  private populateHandObjectTimeline$(): Observable<Nullable<TimelineSerie>> {
+    const experimentID = this.experimentID();
+    if (!experimentID) return of(null);
+
+    return this.experimentApiService.getHandObjectTimeline(experimentID);
+  }
+}
