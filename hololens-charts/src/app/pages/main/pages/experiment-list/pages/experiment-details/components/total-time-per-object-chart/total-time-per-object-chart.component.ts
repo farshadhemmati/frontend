@@ -14,29 +14,6 @@ import { NgApexchartsModule } from 'ng-apexcharts';
 import { Observable, of } from 'rxjs';
 import { CHART_OPTIONS } from './total-time-per-object-chart.config';
 
-const prueba = [
-  {
-    name: 'Sección 1',
-    data: [
-      { x: 0, y: 10 },
-      { x: 1, y: 20 },
-      { x: 2, y: 30 },
-      { x: 3, y: 25 }, // Punto de transición
-    ],
-    color: '#FF4560',
-  },
-  {
-    name: 'Sección 2',
-    data: [
-      { x: 2, y: 30 }, // Repetir punto de transición
-      { x: 3, y: 25 },
-      { x: 4, y: 40 },
-      { x: 5, y: 50 },
-    ],
-    color: '#00E396',
-  },
-];
-
 @Component({
   selector: 'app-total-time-per-object-chart',
   imports: [NgApexchartsModule, AsyncPipe],
@@ -46,11 +23,7 @@ const prueba = [
 export class TotalTimePerObjectChartComponent {
   private readonly experimentApiService = inject(ExperimentApiFacadeService);
 
-  protected prueba = prueba;
-  protected readonly chartOptions = {
-    ...CHART_OPTIONS,
-    chart: { ...CHART_OPTIONS.chart, type: 'line' } as const,
-  };
+  protected readonly chartOptions = CHART_OPTIONS;
   protected totalItemsPerObject$ = computed(() =>
     this.populateTotalItemsPerObject$(),
   );

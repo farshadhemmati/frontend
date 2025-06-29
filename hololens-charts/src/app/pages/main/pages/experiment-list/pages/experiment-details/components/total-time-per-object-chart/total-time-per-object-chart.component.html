@@ -1,6 +1,6 @@
 @if (totalItemsPerObject$() | async; as info) {
   <apx-chart
-    [series]="prueba"
+    [series]="[info.data]"
     [colors]="info.colors"
     [chart]="chartOptions.chart"
     [xaxis]="chartOptions.xaxis"
