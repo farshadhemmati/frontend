@@ -12,9 +12,6 @@ export const LIGHT_POSITION_Z = 5;
 
 export const MAX_PIXEL_RATIO = 2;
 
-export const GRID_SIZE = 200;
-export const GRID_DIVISIONS = 20;
-export const GRID_COLOR1 = 0x888888;
-export const GRID_COLOR2 = 0xcccccc;
-
-export const AXES_SIZE = 50;
+export const ZOOM_SPEED = 25;
+export const MIN_ZOOM_DISTANCE = 5;
+export const MAX_ZOOM_DISTANCE = 200;

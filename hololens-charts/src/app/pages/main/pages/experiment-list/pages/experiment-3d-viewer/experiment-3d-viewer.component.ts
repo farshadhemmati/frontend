@@ -47,6 +47,9 @@ import {
   LIGHT_POSITION_Y,
   LIGHT_POSITION_Z,
   MAX_PIXEL_RATIO,
+  MAX_ZOOM_DISTANCE,
+  MIN_ZOOM_DISTANCE,
+  ZOOM_SPEED,
 } from './experiment-3d-viewer.config';
 import { FrameInfo } from './experiment-3d-viewer.model';
 
@@ -81,6 +84,10 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   private orbitControls!: OrbitControls;
   private sceneCenter = new THREE.Vector3();
 
+  // Zoom Properties
+  private raycaster = new THREE.Raycaster();
+  private mouse = new THREE.Vector2();
+
   // Objetos 3D del experimento
   private rightHand!: THREE.Group;
   private leftHand!: THREE.Group;
@@ -99,10 +106,11 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   protected totalTime = computed(() => this.experimentView()?.totalTime ?? 0);
   protected totalFrames = computed(() => this.experimentData().length);
 
+  protected frameInfo = signal<Nullable<FrameInfo>>(null);
   protected isPlaying = signal(false);
   protected interpolateFrames = signal(false);
   protected currentTime = signal(0);
-  protected frameInfo = signal<Nullable<FrameInfo>>(null);
+  protected showLabels = signal(true);
 
   constructor() {
     this.updateHandsEffect();
@@ -119,6 +127,11 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     if (!this.animationId) return;
     cancelAnimationFrame(this.animationId);
     this.orbitControls?.dispose();
+
+    // Limpiar event listeners
+    const canvas = this.canvas().nativeElement;
+    canvas.removeEventListener('wheel', this.onMouseWheel);
+    canvas.removeEventListener('mousemove', this.onMouseMove);
   }
 
   protected goBack(): void {
@@ -181,6 +194,16 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     this.orbitControls.autoRotate = !this.orbitControls.autoRotate;
   }
 
+  protected toggleLabels(showLabels: boolean): void {
+    this.objects.forEach((object) => {
+      object.traverse((child) => {
+        if (child instanceof THREE.Sprite) {
+          child.visible = showLabels;
+        }
+      });
+    });
+  }
+
   private animate(): void {
     this.animationId = requestAnimationFrame(() => this.animate());
 
@@ -237,6 +260,9 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     // Configurar cámara
     this.setupCameraControls();
 
+    // Zoom
+    this.addZoomEventListeners();
+
     // Agregar listener para resize
     this.addResizeListener();
   }
@@ -264,6 +290,46 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     // Luz ambiental adicional para asegurar uniformidad completa
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
     this.scene.add(ambientLight);
+  }
+
+  private addZoomEventListeners(): void {
+    const canvas = this.canvas().nativeElement;
+
+    canvas.addEventListener('wheel', (event) => this.onMouseWheel(event), {
+      passive: false,
+    });
+
+    canvas.addEventListener('mousemove', (event) => this.onMouseMove(event));
+  }
+
+  private onMouseMove(event: MouseEvent): void {
+    const canvas = this.canvas().nativeElement;
+    const rect = canvas.getBoundingClientRect();
+
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  }
+
+  private onMouseWheel(event: WheelEvent): void {
+    event.preventDefault();
+    const zoomDirection = event.deltaY > 0 ? -1 : 1;
+    this.raycaster.setFromCamera(this.mouse, this.camera);
+    const direction = this.raycaster.ray.direction.clone();
+    const zoomDistance = zoomDirection * ZOOM_SPEED;
+
+    const newPosition = this.camera.position.clone();
+    newPosition.add(direction.multiplyScalar(zoomDistance));
+
+    const targetDistance = newPosition.distanceTo(this.orbitControls.target);
+    const shouldNotUpdateToNewPosition =
+      targetDistance < MIN_ZOOM_DISTANCE || targetDistance > MAX_ZOOM_DISTANCE;
+
+    if (shouldNotUpdateToNewPosition) return;
+    this.camera.position.copy(newPosition);
+
+    // Actualizar los controles de órbita
+    if (!this.orbitControls) return;
+    this.orbitControls.update();
   }
 
   private addResizeListener(): void {
@@ -386,7 +452,7 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const { rightHandPos, rightHandRot } = initialFrame;
     if (!rightHandPos || !rightHandRot) return null;
 
-    return this.createHand(0xff0000, rightHandPos, rightHandRot);
+    return this.createHand(0xffdbac, rightHandPos, rightHandRot);
   }
 
   private createLeftHand(
@@ -395,7 +461,7 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const { leftHandPos, leftHandRot } = initialFrame;
     if (!leftHandPos || !leftHandRot) return null;
 
-    return this.createHand(0x0000ff, leftHandPos, leftHandRot);
+    return this.createHand(0xffdbac, leftHandPos, leftHandRot);
   }
 
   private createHand(

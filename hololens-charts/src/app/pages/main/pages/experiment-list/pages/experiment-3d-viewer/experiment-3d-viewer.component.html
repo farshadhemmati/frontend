@@ -64,6 +64,14 @@
             <app-input-switch [(ngModel)]="interpolateFrames" />
             <span class="label-text">Interpolar</span>
           </div>
+
+          <div class="interpolation-label">
+            <app-input-switch
+              label="Mostrar etiquetas"
+              [ngModel]="showLabels()"
+              (ngModelChange)="toggleLabels($event)" />
+            <span class="label-text">Etiquetas</span>
+          </div>
         </div>
       </div>
 
@@ -74,8 +82,6 @@
           [value]="currentTime()"
           [max]="totalTime()"
           (input)="seek($event)" />
-
-        <!-- Frame counter -->
 
         <div class="timer-display frame-counter flex justify-between">
           <div>

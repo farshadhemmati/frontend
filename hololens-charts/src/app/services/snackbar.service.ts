@@ -1,5 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import {
+  DEFAULT_SNACKBAR_OPTIONS,
+  SNACKBAR_DURATION,
+} from '@app/constants/snackbar';
 import { SnackbarInfo } from '@app/models/snackbar.model';
 
 @Injectable({
@@ -10,10 +14,9 @@ export class SnackbarService {
 
   showMessage(snackbarInfo: SnackbarInfo): void {
     const { message, action, duration } = snackbarInfo;
-    this.matSnackBar.open(message, action ?? 'Cerrar', {
-      duration: duration ?? 3000,
-      horizontalPosition: 'center',
-      verticalPosition: 'top',
+    this.matSnackBar.open(message, action ?? '✕', {
+      ...DEFAULT_SNACKBAR_OPTIONS,
+      duration: duration ?? SNACKBAR_DURATION,
     });
   }
 }
