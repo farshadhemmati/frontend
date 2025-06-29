@@ -1,5 +1,9 @@
 import { Injectable } from '@angular/core';
-import { ExperimentData, ExperimentInfo } from '@app/models/experiment.model';
+import {
+  ExperimentData,
+  ExperimentDetailsTable,
+  ExperimentInfo,
+} from '@app/models/experiment.model';
 import { TableData } from '@app/models/table.model';
 import { map, Observable } from 'rxjs';
 import { ExperimentApiService } from './experiment-api.service';
@@ -43,12 +47,15 @@ export class ExperimentApiFacadeService extends ExperimentApiService {
 
   getSingleExperimentTableInfo(
     id: ExperimentInfo['id'],
-  ): Observable<TableData<ExperimentData>> {
+  ): Observable<ExperimentDetailsTable> {
     return this.getExperimentById(id).pipe(
-      map(({ experimentData }) => ({
-        headers: experimentIDTableColumns,
-        rows: experimentData,
-        length: experimentData.length,
+      map(({ experimentData, fileName }) => ({
+        fileName,
+        tableData: {
+          headers: experimentIDTableColumns,
+          rows: experimentData,
+          length: experimentData.length,
+        },
       })),
     );
   }

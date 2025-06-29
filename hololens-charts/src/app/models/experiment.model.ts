@@ -70,6 +70,11 @@ interface CsvUploadResponse {
 
 type CsvTableData = TableData<string>;
 
+export interface ExperimentDetailsTable {
+  fileName: ExperimentInfo['fileName'];
+  tableData: TableData<ExperimentData>;
+}
+
 // Response from the server
 export type ExperimentInfoGetResponse = ExperimentInfo[];
 export type CsvTableDataGetResponse = CsvTableData;

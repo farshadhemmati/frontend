@@ -1,7 +1,7 @@
 <article class="viewer-container">
   <app-header
     title="Recreación 3D"
-    subtitle="Visualiza la recreación 3D del experimento"
+    [subtitle]="'Visualiza la recreación 3D del experimento - ' + fileName()"
     (clickBack)="goBack()" />
 
   <div class="canvas-container">
@@ -15,7 +15,9 @@
           title="Previous Frame"
           [isIconButton]="true"
           icon="skip_previous"
-          [disabled]="frameInfo()?.index === 0 || interpolateFrames()"
+          [disabled]="
+            frameInfo()?.index === 0 || interpolateFrames() || isPlaying()
+          "
           (click)="previousFrame()" />
 
         <app-button
@@ -37,7 +39,9 @@
           [isIconButton]="true"
           icon="skip_next"
           [disabled]="
-            frameInfo()?.index === totalFrames() - 1 || interpolateFrames()
+            frameInfo()?.index === totalFrames() - 1 ||
+            interpolateFrames() ||
+            isPlaying()
           "
           (click)="nextFrame()" />
 

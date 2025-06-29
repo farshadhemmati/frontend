@@ -5,9 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { HeaderComponent } from '@app/components/header/header.component';
 import { CustomCellDirective } from '@app/components/table/directives/custom-cell.directive.ts/custom-cell.directive';
 import { TableComponent } from '@app/components/table/table.component';
-import { ExperimentData } from '@app/models/experiment.model';
+import { ExperimentDetailsTable } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
-import { TableData } from '@app/models/table.model';
 import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
 import { Observable, of } from 'rxjs';
@@ -39,7 +38,7 @@ export class ExperimentDetailsComponent {
   protected experimentInfo$ = this.populateExperimentInfo$();
 
   private populateExperimentInfo$(): Observable<
-    Nullable<TableData<ExperimentData>>
+    Nullable<ExperimentDetailsTable>
   > {
     const selectedExperiment =
       this.appStateService.getValue('selectedExperiment')();

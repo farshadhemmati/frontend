@@ -102,6 +102,8 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     () => this.experimentView()?.experimentData ?? [],
   );
 
+  protected fileName = computed(() => this.experimentView()?.fileName ?? '');
+
   protected experimentViewInfo$ = this.populateExperimentViewInfo$();
   protected totalTime = computed(() => this.experimentView()?.totalTime ?? 0);
   protected totalFrames = computed(() => this.experimentData().length);
