@@ -88,13 +88,12 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   private raycaster = new THREE.Raycaster();
   private mouse = new THREE.Vector2();
 
-  // Objetos 3D del experimento
+  // 3D Objects
   private rightHand!: THREE.Group;
   private leftHand!: THREE.Group;
   private head!: THREE.Group;
   private objects: THREE.Object3D[] = [];
 
-  // Control de tiempo
   private startTime = signal(0);
   private experimentView =
     signal<Nullable<ExperimentViewInfoGetResponse>>(null);
@@ -130,7 +129,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     cancelAnimationFrame(this.animationId);
     this.orbitControls?.dispose();
 
-    // Limpiar event listeners
     const canvas = this.canvas().nativeElement;
     canvas.removeEventListener('wheel', this.onMouseWheel);
     canvas.removeEventListener('mousemove', this.onMouseMove);
@@ -229,11 +227,9 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   }
 
   private initializeScene(): void {
-    // Configurar escena
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(BACKGROUND_COLOR);
 
-    // Obtener dimensiones del contenedor
     const container = this.canvas().nativeElement.parentElement!;
     const width = container.clientWidth;
     const height = container.clientHeight;
@@ -250,22 +246,22 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
       antialias: true,
     });
 
-    // Configurar tamaño y pixel ratio para evitar borrosidad
+    // Pixel size
     this.renderer.setSize(width, height);
     const devicePixelRatio = this.document.defaultView?.devicePixelRatio ?? 1;
     const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
     this.renderer.setPixelRatio(pixelRatio);
 
-    // Luces
+    // Lights
     this.setupUniformLighting();
 
-    // Configurar cámara
+    // Camera configuration
     this.setupCameraControls();
 
     // Zoom
     this.addZoomEventListeners();
 
-    // Agregar listener para resize
+    // Resize listener
     this.addResizeListener();
   }
 
@@ -281,15 +277,9 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     );
     this.scene.add(directionalLight);
 
-    // HemisphereLight simula la luz del cielo y del suelo
-    const hemisphereLight = new THREE.HemisphereLight(
-      0xffffff, // Color del cielo (arriba)
-      0xffffff, // Color del suelo (abajo)
-      0.5, // Intensidad
-    );
+    const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.5);
     this.scene.add(hemisphereLight);
 
-    // Luz ambiental adicional para asegurar uniformidad completa
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
     this.scene.add(ambientLight);
   }
@@ -329,7 +319,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     if (shouldNotUpdateToNewPosition) return;
     this.camera.position.copy(newPosition);
 
-    // Actualizar los controles de órbita
     if (!this.orbitControls) return;
     this.orbitControls.update();
   }
@@ -348,11 +337,9 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const height = container.clientHeight;
     if (width <= 0 || height <= 0) return;
 
-    // Actualizar cámara
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
 
-    // Actualizar renderer
     const devicePixelRatio = this.document.defaultView?.devicePixelRatio ?? 1;
     const pixelRatio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
 
@@ -365,7 +352,6 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const initialFrame = experimentData.at(0);
     if (!initialFrame) return;
 
-    // Crear representaciones 3D de las manos
     const rightHand = this.createRightHand(initialFrame);
     const leftHand = this.createLeftHand(initialFrame);
     if (!rightHand || !leftHand) return;
@@ -378,35 +364,27 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     this.scene.add(this.leftHand);
     this.scene.add(this.head);
 
-    // Crear objetos del experimento
     this.createObjects(objects);
-
-    // Calcular límites de la escena y ajustar cámara
     this.adjustCameraToFitScene();
   }
 
   private adjustCameraToFitScene(): void {
-    // Calcular bounding box de todos los objetos
     const box = new THREE.Box3();
 
-    // Incluir manos, cabeza y objetos experimentales
     box.expandByObject(this.rightHand);
     box.expandByObject(this.leftHand);
     box.expandByObject(this.head);
     this.objects.forEach((obj) => box.expandByObject(obj));
 
-    // Calcular centro y tamaño de la escena
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.y, size.z);
 
     this.sceneCenter.copy(center);
 
-    // Calcular distancia de cámara para ver toda la escena
     const fov = this.camera.fov * (Math.PI / 180);
     const cameraDistance = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5; // Factor 1.5 para margen
 
-    // Posicionar cámara
     this.camera.position.set(
       center.x + cameraDistance * 0.7,
       center.y + cameraDistance * 0.5,
@@ -426,24 +404,17 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
       this.renderer.domElement,
     );
 
-    // Configuración de controles
-    this.orbitControls.enableDamping = true; // Suavizado del movimiento
+    this.orbitControls.enableDamping = true;
     this.orbitControls.dampingFactor = 0.05;
-    // this.orbitControls.screenSpacePanning = false;
 
-    // Límites de zoom
     this.orbitControls.minDistance = 10;
     this.orbitControls.maxDistance = 1000;
 
-    // Límites de ángulo vertical (evitar que gire completamente)
     this.orbitControls.maxPolarAngle = Math.PI;
 
-    // Velocidades de rotación y zoom
     this.orbitControls.rotateSpeed = 0.1;
     this.orbitControls.zoomSpeed = 0.2;
-    // this.orbitControls.panSpeed = 0.8;
 
-    // Auto-rotación (opcional)
     this.orbitControls.autoRotate = false;
     this.orbitControls.autoRotateSpeed = 2.0;
   }
@@ -473,20 +444,18 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
   ): THREE.Group {
     const hand = new THREE.Group();
 
-    // Crear geometría de la mano - tamaño realista en centímetros
-    const palmGeometry = new THREE.BoxGeometry(8, 1.5, 12); // 8cm x 1.5cm x 12cm
+    const palmGeometry = new THREE.BoxGeometry(8, 1.5, 12);
     palmGeometry.center();
     const palmMaterial = new THREE.MeshLambertMaterial({ color });
     const palm = new THREE.Mesh(palmGeometry, palmMaterial);
     hand.add(palm);
 
-    // Dedos más realistas
     for (let i = 0; i < 5; i++) {
-      const fingerGeometry = new THREE.CylinderGeometry(0.8, 0.8, 6); // 0.8cm radio, 6cm largo
+      const fingerGeometry = new THREE.CylinderGeometry(0.8, 0.8, 6);
       fingerGeometry.center();
       const finger = new THREE.Mesh(fingerGeometry, palmMaterial);
-      finger.position.x = (i - 2) * 1.8; // Espaciado entre dedos
-      finger.position.z = 5; // Adelante de la palma
+      finger.position.x = (i - 2) * 1.8;
+      finger.position.z = 5;
       hand.add(finger);
     }
 
@@ -502,13 +471,11 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     const head = new THREE.Group();
     const { headPos, headRot } = initialFrame;
 
-    // Cabeza de tamaño realista (aprox 20cm de diámetro)
-    const headGeometry = new THREE.SphereGeometry(10); // 10cm radio = 20cm diámetro
+    const headGeometry = new THREE.SphereGeometry(10);
     const headMaterial = new THREE.MeshLambertMaterial({ color: 0xffdbac });
     const headMesh = new THREE.Mesh(headGeometry, headMaterial);
     head.add(headMesh);
 
-    // Ojos para orientación
     const eyeGeometry = new THREE.SphereGeometry(1.5);
     const eyeMaterial = new THREE.MeshLambertMaterial({ color: 0x000000 });
 
