@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostBinding,
   forwardRef,
   input,
   signal,
@@ -36,14 +35,9 @@ export class InputSwitchComponent
   extends InputBaseComponent<boolean>
   implements ControlValueAccessor
 {
-  @HostBinding('class') class = 'nax-input-switch';
-
   protected value = signal(false);
-
   label = input<string>();
-  icon = input<string>();
 
-  // * --- Control value accessor implementation ---
   onChangeValue(value: boolean): void {
     this.value.set(value);
     this.onTouch();
@@ -53,5 +47,4 @@ export class InputSwitchComponent
   writeValue(value: boolean): void {
     this.value.set(value);
   }
-  // * --------
 }
