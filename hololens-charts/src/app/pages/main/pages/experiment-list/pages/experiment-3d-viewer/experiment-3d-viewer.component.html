@@ -12,7 +12,7 @@
     <div class="controls">
       <div class="playback-controls">
         <app-button
-          title="Previous Frame"
+          title="Frame Anterior"
           [isIconButton]="true"
           icon="skip_previous"
           [disabled]="
@@ -28,14 +28,14 @@
           (click)="play()" />
 
         <app-button
-          title="Pause"
+          title="Pausa"
           [isIconButton]="true"
           icon="pause"
           [disabled]="!isPlaying()"
           (click)="pause()" />
 
         <app-button
-          title="Next Frame"
+          title="Siguiente Frame"
           [isIconButton]="true"
           icon="skip_next"
           [disabled]="
@@ -46,19 +46,19 @@
           (click)="nextFrame()" />
 
         <app-button
-          title="Reset"
+          title="Reiniciar"
           [isIconButton]="true"
           icon="replay"
           (click)="reset()" />
 
         <app-button
-          title="Reset Camera"
+          title="Reiniciar Cámara"
           [isIconButton]="true"
           icon="center_focus_strong"
           (click)="resetCamera()" />
 
         <app-button
-          title="Auto Rotate"
+          title="Auto Rotar"
           [isIconButton]="true"
           icon="360"
           (click)="toggleAutoRotate()" />

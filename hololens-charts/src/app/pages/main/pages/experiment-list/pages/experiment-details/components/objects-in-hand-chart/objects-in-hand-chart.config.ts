@@ -22,7 +22,7 @@ export interface ChartOptions {
 export const CHART_OPTIONS: ChartOptions = {
   chart: {
     type: 'rangeBar',
-    height: 200,
+    height: 400,
     zoom: {
       allowMouseWheelZoom: CHART_CONFIG.chart.zoom.allowMouseWheelZoom,
     },
@@ -64,9 +64,4 @@ export const CHART_OPTIONS: ChartOptions = {
     position: 'bottom',
     horizontalAlign: 'center',
   },
-  // tooltip: {
-  //   enabled: true,
-  //   shared: true,
-  //   intersect: false,
-  // },
 };
