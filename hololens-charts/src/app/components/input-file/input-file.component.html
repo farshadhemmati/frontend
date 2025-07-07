@@ -11,12 +11,14 @@
       type="file"
       #InputFile
       hidden
+      [disabled]="isLoading()"
       [multiple]="multiple()"
       (input)="onChangeValue(InputFile.files)"
       [accept]="accept()" />
     <app-button
       title="Subir Archivo"
       icon="upload_file"
+      [disabled]="isLoading()"
       [isIconButton]="true"
       (click)="onClick($event)" />
 
