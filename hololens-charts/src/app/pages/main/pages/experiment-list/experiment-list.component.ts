@@ -33,7 +33,7 @@ export class ExperimentListComponent {
 
   protected goToDetailsPage(id: ExperimentInfo['id']): void {
     this.setSelectedExperiment(id);
-    this.router.navigate([id], { relativeTo: this.route });
+    this.router.navigate([id, 'details'], { relativeTo: this.route });
   }
 
   protected goTo3DViewerPage(id: ExperimentInfo['id']): void {

@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 export const EXPERIMENT_DETAILS_ROUTES: Routes = [
   {
     title: 'Experiment Details',
-    path: '',
+    path: 'details',
     loadComponent: () =>
       import('./experiment-details.component').then(
         (m) => m.ExperimentDetailsComponent,
@@ -18,7 +18,7 @@ export const EXPERIMENT_DETAILS_ROUTES: Routes = [
   },
   {
     path: '**',
-    redirectTo: '',
+    redirectTo: 'details',
   },
 ];
 

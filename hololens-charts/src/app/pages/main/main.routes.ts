@@ -8,14 +8,14 @@ export const MAIN_ROUTES: Routes = [
       import('./main.component').then((m) => m.MainComponent),
     children: [
       {
-        title: 'Experiment List',
-        path: 'experiment-list',
+        title: 'Experiments',
+        path: 'experiments',
         loadChildren: () =>
           import('./pages/experiment-list/experiment-list.routes'),
       },
       {
         path: '**',
-        redirectTo: 'experiment-list',
+        redirectTo: 'experiments',
       },
     ],
   },

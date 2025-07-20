@@ -16,7 +16,7 @@ export const EXPERIMENT_DATA_ROUTES: Routes = [
   },
   {
     title: 'Upload Experiment',
-    path: 'upload-experiment',
+    path: 'upload',
     loadChildren: () =>
       import('./pages/upload-experiment/upload-experiment.routes'),
   },
