@@ -1,4 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
+import { msTimeToExperimentTime } from '@app/utils/experiment-data-parse';
 
 @Pipe({
   name: 'appFormatTime',
@@ -10,11 +11,6 @@ export class FormatTimePipe implements PipeTransform {
         ? parseFloat(milliseconds)
         : milliseconds;
 
-    const totalMs = Math.floor(numberValue);
-    const minutes = Math.floor(totalMs / 60000);
-    const seconds = Math.floor((totalMs % 60000) / 1000);
-    const ms = totalMs % 1000;
-
-    return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}:${ms.toString().padStart(3, '0')}`;
+    return msTimeToExperimentTime(numberValue);
   }
 }

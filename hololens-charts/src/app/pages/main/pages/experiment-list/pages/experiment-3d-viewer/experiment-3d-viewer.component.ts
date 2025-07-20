@@ -2,12 +2,12 @@ import { AsyncPipe, DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
   computed,
   effect,
+  ElementRef,
   inject,
+  OnDestroy,
+  OnInit,
   signal,
   untracked,
   viewChild,
@@ -28,11 +28,6 @@ import { Nullable } from '@app/models/nullable.model';
 import { FormatTimePipe } from '@app/pipes/format-time/format-time.pipe';
 import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { AppStateService } from '@app/state-management/app-state.service';
-import { createObject } from '@app/utils/3d-view.utils';
-import {
-  interpolatePosition,
-  interpolateRotation,
-} from '@app/utils/interpolation.utils';
 import { Observable, of, take, tap } from 'rxjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three-orbitcontrols-ts';
@@ -41,6 +36,9 @@ import {
   CAMERA_FAR,
   CAMERA_FOV,
   CAMERA_NEAR,
+  createObject,
+  interpolatePosition,
+  interpolateRotation,
   LIGHT_COLOR,
   LIGHT_INTENSITY,
   LIGHT_POSITION_X,

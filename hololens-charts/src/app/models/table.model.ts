@@ -8,5 +8,5 @@ export interface TableData<SourceType> {
 
 export interface TableDataWithPaginator<T extends TableData<unknown>>
   extends Pick<T, 'headers' | 'length'> {
-  dataSource: MatTableDataSource<T['rows'][0]>;
+  dataSource: MatTableDataSource<T['rows'][number]>;
 }
