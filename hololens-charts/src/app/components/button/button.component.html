@@ -4,7 +4,7 @@
       class="app-button"
       [attr.href]="link"
       target="_blank"
-      [title]="title()">
+      [title]="title() ?? label() ?? icon()">
       @if (icon(); as icon) {
         <mat-icon>{{ icon }}</mat-icon>
       }
@@ -23,7 +23,7 @@
       [routerLink]="link"
       [color]="color()"
       [queryParams]="queryParams()"
-      [title]="title()">
+      [title]="title() ?? label() ?? icon()">
       @if (icon(); as icon) {
         <mat-icon>{{ icon }}</mat-icon>
       }
