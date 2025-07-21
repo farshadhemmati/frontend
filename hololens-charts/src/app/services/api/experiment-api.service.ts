@@ -11,7 +11,7 @@ import {
   ExperimentExtendedInfoGetResponse,
   ExperimentInfo,
   ExperimentInfoGetResponse,
-  ExperimentViewInfo,
+  ExperimentViewInfoGetResponse,
 } from '@app/models/experiment.model';
 import { Observable, tap } from 'rxjs';
 import { SnackbarService } from '../snackbar.service';
@@ -39,8 +39,8 @@ export class ExperimentApiService {
 
   getExperimentViewInfo(
     id: ExperimentInfo['id'],
-  ): Observable<ExperimentViewInfo> {
-    return this.http.get<ExperimentViewInfo>(
+  ): Observable<ExperimentViewInfoGetResponse> {
+    return this.http.get<ExperimentViewInfoGetResponse>(
       API_ROUTES.experiments.id.view(id),
     );
   }

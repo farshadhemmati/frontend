@@ -27,7 +27,7 @@ import {
 import { Nullable } from '@app/models/nullable.model';
 import { FormatTimePipe } from '@app/pipes/format-time/format-time.pipe';
 import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
-import { AppStateService } from '@app/state-management/app-state.service';
+import { AppStateService } from '@app/state/app-state.service';
 import { Observable, of, take, tap } from 'rxjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three-orbitcontrols-ts';

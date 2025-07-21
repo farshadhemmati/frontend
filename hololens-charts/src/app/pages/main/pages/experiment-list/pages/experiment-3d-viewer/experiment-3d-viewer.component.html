@@ -65,16 +65,16 @@
 
         <div class="interpolation-controls">
           <div class="interpolation-label">
-            <app-input-switch [(ngModel)]="interpolateFrames" />
-            <span class="label-text">Interpolar</span>
+            <app-input-switch
+              label="Interpolar"
+              [(ngModel)]="interpolateFrames" />
           </div>
 
           <div class="interpolation-label">
             <app-input-switch
-              label="Mostrar etiquetas"
+              label="Etiquetas"
               [ngModel]="showLabels()"
               (ngModelChange)="toggleLabels($event)" />
-            <span class="label-text">Etiquetas</span>
           </div>
         </div>
       </div>

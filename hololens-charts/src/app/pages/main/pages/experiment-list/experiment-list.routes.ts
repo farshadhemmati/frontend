@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { AppStateService } from '@app/state-management/app-state.service';
+import { AppStateService } from '@app/state/app-state.service';
 
 const isExperimentSelectedGuard = (): boolean => {
   return !!inject(AppStateService).getValue('selectedExperiment')();

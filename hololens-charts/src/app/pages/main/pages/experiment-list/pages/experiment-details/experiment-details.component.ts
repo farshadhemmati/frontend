@@ -8,7 +8,7 @@ import { TableComponent } from '@app/components/table/table.component';
 import { ExperimentDetailsTable } from '@app/models/experiment.model';
 import { Nullable } from '@app/models/nullable.model';
 import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
-import { AppStateService } from '@app/state-management/app-state.service';
+import { AppStateService } from '@app/state/app-state.service';
 import { Observable, of } from 'rxjs';
 import { ObjectsInHandChartComponent } from './components/objects-in-hand-chart/objects-in-hand-chart.component';
 import { SuccessesAndErrorsChartComponent } from './components/successes-and-errors-chart/successes-and-errors-chart.component';

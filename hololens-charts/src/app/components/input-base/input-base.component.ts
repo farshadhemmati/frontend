@@ -21,7 +21,6 @@ export abstract class InputBaseComponent<T> implements OnInit {
   protected _disabled = false;
 
   disabled = input(false);
-  inputId = input<string>();
   ngControl?: Nullable<NgControl>;
 
   constructor() {

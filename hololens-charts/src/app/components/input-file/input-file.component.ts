@@ -83,7 +83,6 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
   protected onDragLeave(event: DragEvent): void {
     event.preventDefault();
     event.stopPropagation();
-    // Solo quitar el estado si realmente salimos del componente
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     const x = event.clientX;
     const y = event.clientY;
