@@ -524,6 +524,7 @@ export class Experiment3DViewerComponent implements OnInit, OnDestroy {
     for (let i = 0; i < experimentData.length - 1; i++) {
       const frameTime = experimentData[i].millisecond;
       const nextFrameTime = experimentData[i + 1].millisecond;
+      if (!nextFrameTime) break;
 
       if (time >= frameTime && time <= nextFrameTime) {
         currentFrame = experimentData[i];

@@ -65,7 +65,7 @@ export const createTextLabel = (text: string): THREE.Sprite => {
   const context = canvas.getContext('2d')!;
 
   // Configurar canvas
-  canvas.width = 400;
+  canvas.width = 440;
   canvas.height = 64;
 
   // Configurar estilo del texto
