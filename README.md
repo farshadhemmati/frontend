@@ -2,6 +2,18 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.1.8.
 
+## Prerequisites
+
+Before you begin, ensure you have the following installed:
+
+- [Node.js](https://nodejs.org/) (version 14.x or later)
+
+With Node.js installed Run the following command to install dependencies:
+
+```bash
+npm install
+```
+
 ## Development server
 
 To start a local development server, run:
