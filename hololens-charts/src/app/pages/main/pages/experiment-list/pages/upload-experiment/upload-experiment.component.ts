@@ -8,7 +8,7 @@ import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '@app/components/header/header.component';
 import { InputFileComponent } from '@app/components/input-file/input-file.component';
 import { Nullable } from '@app/models/nullable.model';
-import { ExperimentApiService } from '@app/services/api/experiment-api.service';
+import { ExperimentApiFacadeService } from '@app/services/api/experiment-api-facade.service';
 import { finalize } from 'rxjs';
 
 @Component({
@@ -18,7 +18,7 @@ import { finalize } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UploadExperimentComponent {
-  private readonly dataApiService = inject(ExperimentApiService);
+  private readonly experimentApiService = inject(ExperimentApiFacadeService);
 
   protected selectedFiles = signal<Nullable<FileList>>(null);
   protected isLoading = signal(false);
@@ -27,7 +27,7 @@ export class UploadExperimentComponent {
     if (!selectedFiles?.length) return;
 
     this.isLoading.set(true);
-    this.dataApiService
+    this.experimentApiService
       .uploadCsvData(selectedFiles[0])
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe();
