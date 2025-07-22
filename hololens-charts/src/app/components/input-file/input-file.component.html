@@ -6,7 +6,7 @@
   (drop)="onDrop($event)">
   <mat-card-content
     class="input-file flex text-center justify-center"
-    [class.drag-over]="isDragOver()">
+    [class.drag-over]="!isLoading() && isDragOver()">
     <input
       type="file"
       #InputFile

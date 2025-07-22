@@ -56,7 +56,7 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
 
   // * --- Control value accessor implementation ---
   onChangeValue(files: Nullable<FileList>): void {
-    if (!files?.length) return;
+    if (!files?.length || this.isLoading()) return;
     if (!checkFilesType(files, this.accept())) {
       const inputFile = this.inputFile();
       if (inputFile) inputFile.nativeElement.value = '';
@@ -98,7 +98,7 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
     this.isDragOver.set(false);
 
     const files = event.dataTransfer?.files;
-    if (!files) return;
+    if (!files || this.isLoading()) return;
     this.onChangeValue(files);
   }
 
