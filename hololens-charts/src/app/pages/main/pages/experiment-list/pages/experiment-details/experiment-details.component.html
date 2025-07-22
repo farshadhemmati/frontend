@@ -1,7 +1,8 @@
 @if (experimentInfo$ | async; as experimentInfo) {
   <article>
     <app-header
-      [title]="'Detalles del Experimento - ' + experimentInfo.fileName" />
+      [title]="'Detalles del Experimento - ' + experimentInfo.fileName"
+      (clickBack)="goBack()" />
 
     <div class="details-page">
       <section class="chart-card">

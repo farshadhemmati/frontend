@@ -1,67 +1,70 @@
-<div class="table-container mat-elevation-z8">
+<div class="table-card mat-elevation-z8">
   @if (_tableData(); as tableData) {
-    <table
-      mat-table
-      [dataSource]="tableData.dataSource">
-      @for (column of columns() ?? tableData.headers; track column) {
-        <ng-container matColumnDef="{{ column }}">
-          <th
-            mat-header-cell
-            *matHeaderCellDef>
-            {{ column }}
-          </th>
+    <div class="table-container">
+      <table
+        mat-table
+        style="overflow: auto"
+        [dataSource]="tableData.dataSource">
+        @for (column of columns() ?? tableData.headers; track column) {
+          <ng-container matColumnDef="{{ column }}">
+            <th
+              mat-header-cell
+              *matHeaderCellDef>
+              {{ column }}
+            </th>
+            <td
+              mat-cell
+              *matCellDef="let element">
+              <ng-container
+                *ngTemplateOutlet="
+                  getCustomCellTemplate(column) ?? defaultCustomCell;
+                  context: {
+                    rowData: element,
+                    columnName: column,
+                    cellData: element[column],
+                  }
+                "></ng-container>
+            </td>
+          </ng-container>
+        }
+
+        @if (actionsTemplate(); as template) {
+          <ng-container matColumnDef="actions">
+            <th
+              mat-header-cell
+              *matHeaderCellDef>
+              Acciones
+            </th>
+            <td
+              mat-cell
+              *matCellDef="let element">
+              <ng-container
+                *ngTemplateOutlet="template; context: { $implicit: element }">
+              </ng-container>
+            </td>
+          </ng-container>
+        }
+
+        <tr
+          mat-header-row
+          *matHeaderRowDef="displayedColumns()"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: displayedColumns()"></tr>
+        <tr
+          class="mat-row"
+          *matNoDataRow>
           <td
-            mat-cell
-            *matCellDef="let element">
+            class="mat-cell"
+            [attr.colspan]="displayedColumns().length">
             <ng-container
               *ngTemplateOutlet="
-                getCustomCellTemplate(column) ?? defaultCustomCell;
-                context: {
-                  rowData: element,
-                  columnName: column,
-                  cellData: element[column],
-                }
+                emptyStateTemplate() ?? defaultEmptyState
               "></ng-container>
           </td>
-        </ng-container>
-      }
-
-      @if (actionsTemplate(); as template) {
-        <ng-container matColumnDef="actions">
-          <th
-            mat-header-cell
-            *matHeaderCellDef>
-            Acciones
-          </th>
-          <td
-            mat-cell
-            *matCellDef="let element">
-            <ng-container
-              *ngTemplateOutlet="template; context: { $implicit: element }">
-            </ng-container>
-          </td>
-        </ng-container>
-      }
-
-      <tr
-        mat-header-row
-        *matHeaderRowDef="displayedColumns()"></tr>
-      <tr
-        mat-row
-        *matRowDef="let row; columns: displayedColumns()"></tr>
-      <tr
-        class="mat-row"
-        *matNoDataRow>
-        <td
-          class="mat-cell"
-          [attr.colspan]="displayedColumns().length">
-          <ng-container
-            *ngTemplateOutlet="
-              emptyStateTemplate() ?? defaultEmptyState
-            "></ng-container>
-        </td>
-      </tr>
-    </table>
+        </tr>
+      </table>
+    </div>
   } @else {
     No hay datos disponibles por el momento
   }
