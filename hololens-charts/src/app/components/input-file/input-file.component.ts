@@ -98,7 +98,7 @@ export class InputFileComponent extends InputBaseComponent<FileList> {
     this.isDragOver.set(false);
 
     const files = event.dataTransfer?.files;
-    if (!files || this.isLoading()) return;
+    if (!files) return;
     this.onChangeValue(files);
   }
 

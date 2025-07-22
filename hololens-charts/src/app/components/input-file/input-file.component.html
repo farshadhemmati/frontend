@@ -1,11 +1,9 @@
-<mat-card
-  class="flex align-center justify-center h-100 m-4"
-  [class.drag-over]="isDragOver()"
-  (dragover)="onDragOver($event)"
-  (dragleave)="onDragLeave($event)"
-  (drop)="onDrop($event)">
+<mat-card class="flex align-center justify-center h-100 m-4">
   <mat-card-content
     class="input-file flex text-center justify-center"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDrop($event)"
     [class.drag-over]="!isLoading() && isDragOver()">
     <input
       type="file"
